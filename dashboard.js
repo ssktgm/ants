@@ -7,7 +7,16 @@ let allPitcherStats = [];
 let allPlayers = [];
 let allGameDetails = []; // DB (master_data: SCORER_GAME_DETAIL_*) から取得した詳細プレイデータ
 let tempPreviewDetails = []; // ファイル読込時の一時プレビュー用詳細データ
-let dashboardSettings = { homeTeamNames: ['ありんこアントス@A軍'], defaultFilterDate: { from: '', to: '', teamRegex: '', category: '', outcome: 'all', firstScore: 'all' } };
+let dashboardSettings = {
+    homeTeamNames: ['ありんこアントス@A軍'],
+    defaultFilterDate: { from: '', to: '', teamRegex: '', category: '', outcome: 'all', firstScore: 'all' },
+    regulationPaMultiplier: 2
+};
+function normalizeRegulationPaMultiplier(val) {
+    const num = parseFloat(val);
+    if (!Number.isFinite(num) || num <= 0) return 2;
+    return Math.min(10, Math.max(0.1, Math.round(num * 10) / 10));
+}
 let isFilterInitialized = false;
 let isRankingRegulationEnabled = true;
 let detailTranscriptShowPitches = false;
@@ -489,6 +498,15 @@ function setupDashboardUI() {
                             <div id="settings-db-sync-status" class="text-xs font-bold mb-3 text-gray-500"></div>
                             <button id="btn-save-default-date" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded font-bold shadow-sm">設定を保存 (DB同期)</button>
                         </div>
+                        <div class="mt-6 border-t pt-4">
+                            <label class="block text-sm font-bold text-gray-700 mb-2">規定打席数の係数設定 (DB同期)</label>
+                            <div class="flex flex-wrap items-center gap-2 text-sm">
+                                <span class="text-gray-700 font-semibold">規定打席 ＝ 対象試合数 ×</span>
+                                <input type="number" id="setting-regulation-pa-multiplier" value="2" min="0.1" max="10" step="0.1" class="border p-1.5 rounded w-24 text-center font-bold bg-white">
+                                <button type="button" id="btn-save-regulation-pa" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded font-bold shadow-sm text-xs">係数を保存 (DB同期)</button>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">※初期値は <code>2</code>（例: <code>1.5</code> や <code>1.2</code> に下げると出場機会が少なめの選手も規定到達しやすくなります）。小数第1位まで設定でき、四捨五入で規定打席数を算出します。</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -898,7 +916,8 @@ function setupDashboardUI() {
         document.getElementById('comp-ma-window')?.addEventListener('input', renderComparison);
 
         document.getElementById('btn-add-home-team')?.addEventListener('click', handleAddHomeTeam);
-        
+        document.getElementById('btn-save-regulation-pa')?.addEventListener('click', handleSaveRegulationPaMultiplier);
+
         document.getElementById('btn-save-default-date')?.addEventListener('click', async () => {
             const from = document.getElementById('setting-default-date-from').value;
             const to = document.getElementById('setting-default-date-to').value;
@@ -906,15 +925,23 @@ function setupDashboardUI() {
             const category = document.getElementById('setting-default-category').value.trim();
             const outcome = document.getElementById('setting-default-outcome')?.value || 'all';
             const firstScore = document.getElementById('setting-default-first-score')?.value || 'all';
-            
+            const regMultInput = document.getElementById('setting-regulation-pa-multiplier');
+            const regMult = normalizeRegulationPaMultiplier(regMultInput ? regMultInput.value : dashboardSettings.regulationPaMultiplier);
+            if (regMultInput) regMultInput.value = String(regMult);
+
             const updatedFilter = { from, to, teamRegex, category, outcome, firstScore, _updatedAt: Date.now() };
+            const regPayload = { multiplier: regMult, _updatedAt: Date.now() };
             localStorage.setItem('ants_defaultFilterDate', JSON.stringify(updatedFilter));
-            
-            showLoading('デフォルトのフィルタ設定を保存中 (DB同期)...');
+            localStorage.setItem('ants_regulationPaMultiplier', String(regMult));
+
+            showLoading('デフォルト設定を保存中 (DB同期)...');
             try {
-                await syncDashboardSettingToDb('defaultFilterDate', updatedFilter, 'DASHBOARD_DEFAULT_FILTER', updatedFilter);
+                await Promise.all([
+                    syncDashboardSettingToDb('defaultFilterDate', updatedFilter, 'DASHBOARD_DEFAULT_FILTER', updatedFilter),
+                    syncDashboardSettingToDb('regulationPaMultiplier', regPayload, 'DASHBOARD_REGULATION_PA', regPayload)
+                ]);
                 updateSettingsSyncStatusUi(true, 'デフォルト設定をSupabase DBへ保存・同期しました');
-                alert('デフォルトのフィルタ設定をDBに保存し、同期しました。');
+                alert('デフォルトのフィルタ・規定打席係数をDBに保存し、同期しました。');
             } catch (e) {
                 console.error('Supabase sync failed', e);
                 updateSettingsSyncStatusUi(false, `DB同期に失敗 (このブラウザのみ保存): ${e.message}`);
@@ -922,8 +949,9 @@ function setupDashboardUI() {
             } finally {
                 hideLoading();
             }
-            
+
             dashboardSettings.defaultFilterDate = updatedFilter;
+            dashboardSettings.regulationPaMultiplier = regMult;
 
             const filterDateFrom = document.getElementById('db-filter-date-from');
             const filterDateTo = document.getElementById('db-filter-date-to');
@@ -1033,7 +1061,7 @@ async function loadDashboardData() {
             fetchAllRows(() => supabaseClient.from('pitcher_stats').select('*').order('game_id', { ascending: true }).order('player_id', { ascending: true })),
             fetchAllRows(() => supabaseClient.from('players').select('*').order('id', { ascending: true })),
             supabaseClient.from('dashboard_settings').select('*'),
-            supabaseClient.from('master_data').select('key, data').in('key', ['DASHBOARD_DEFAULT_FILTER', 'DASHBOARD_HOME_TEAMS']),
+            supabaseClient.from('master_data').select('key, data').in('key', ['DASHBOARD_DEFAULT_FILTER', 'DASHBOARD_HOME_TEAMS', 'DASHBOARD_REGULATION_PA']),
             fetchAllRows(() => supabaseClient.from('master_data').select('key, data').like('key', 'SCORER_GAME_DETAIL_%').order('key', { ascending: true }))
         ]);
         
@@ -1056,10 +1084,13 @@ async function loadDashboardData() {
         // デフォルト初期値の定義
         let homeTeamNames = ['ありんこアントス@A軍'];
         let defaultFilterDate = { from: '', to: '', teamRegex: '', category: '', outcome: 'all', firstScore: 'all' };
+        let regulationPaMultiplier = 2;
         let loadedHomeFromDb = false;
         let loadedFilterFromDb = false;
+        let loadedRegFromDb = false;
         let bestHomeTs = -1;
         let bestFilterTs = -1;
+        let bestRegTs = -1;
 
         const parseMaybeJson = (v) => {
             if (typeof v === 'string') {
@@ -1091,6 +1122,16 @@ async function loadDashboardData() {
                 loadedFilterFromDb = true;
                 bestFilterTs = Number(filterVal._updatedAt || 0);
             }
+            const regObj = settingsData.find(s => s.key === 'regulationPaMultiplier');
+            const regVal = parseMaybeJson(regObj?.value);
+            if (regVal !== null && regVal !== undefined) {
+                const rawMult = typeof regVal === 'object' ? regVal.multiplier : regVal;
+                if (Number.isFinite(parseFloat(rawMult)) && parseFloat(rawMult) > 0) {
+                    regulationPaMultiplier = normalizeRegulationPaMultiplier(rawMult);
+                    loadedRegFromDb = true;
+                    bestRegTs = typeof regVal === 'object' ? Number(regVal._updatedAt || 0) : 0;
+                }
+            }
         }
 
         if (Array.isArray(masterSettingsData)) {
@@ -1120,6 +1161,17 @@ async function loadDashboardData() {
                     };
                     loadedFilterFromDb = true;
                     bestFilterTs = ts;
+                }
+            }
+            const mReg = masterSettingsData.find(m => m.key === 'DASHBOARD_REGULATION_PA');
+            const mRegData = parseMaybeJson(mReg?.data);
+            if (mRegData !== null && mRegData !== undefined) {
+                const rawMult = typeof mRegData === 'object' ? mRegData.multiplier : mRegData;
+                const ts = typeof mRegData === 'object' ? Number(mRegData._updatedAt || 1) : 1;
+                if (Number.isFinite(parseFloat(rawMult)) && parseFloat(rawMult) > 0 && (!loadedRegFromDb || ts >= bestRegTs)) {
+                    regulationPaMultiplier = normalizeRegulationPaMultiplier(rawMult);
+                    loadedRegFromDb = true;
+                    bestRegTs = ts;
                 }
             }
         }
@@ -1157,10 +1209,20 @@ async function loadDashboardData() {
             }
         }
 
-        updateSettingsSyncStatusUi(loadedFilterFromDb || loadedHomeFromDb);
+        if (loadedRegFromDb) {
+            localStorage.setItem('ants_regulationPaMultiplier', String(regulationPaMultiplier));
+        } else {
+            const localReg = localStorage.getItem('ants_regulationPaMultiplier');
+            if (localReg && Number.isFinite(parseFloat(localReg)) && parseFloat(localReg) > 0) {
+                regulationPaMultiplier = normalizeRegulationPaMultiplier(localReg);
+            }
+        }
+
+        updateSettingsSyncStatusUi(loadedFilterFromDb || loadedHomeFromDb || loadedRegFromDb);
 
         dashboardSettings.homeTeamNames = homeTeamNames;
         dashboardSettings.defaultFilterDate = defaultFilterDate;
+        dashboardSettings.regulationPaMultiplier = regulationPaMultiplier;
 
         renderHomeTeamList();
         const setFromEl = document.getElementById('setting-default-date-from');
@@ -1169,6 +1231,7 @@ async function loadDashboardData() {
         const setCatEl = document.getElementById('setting-default-category');
         const setOutcomeEl = document.getElementById('setting-default-outcome');
         const setFirstScoreEl = document.getElementById('setting-default-first-score');
+        const setRegEl = document.getElementById('setting-regulation-pa-multiplier');
 
         if (setFromEl) setFromEl.value = dashboardSettings.defaultFilterDate.from || '';
         if (setToEl) setToEl.value = dashboardSettings.defaultFilterDate.to || '';
@@ -1176,6 +1239,7 @@ async function loadDashboardData() {
         if (setCatEl) setCatEl.value = dashboardSettings.defaultFilterDate.category || '';
         if (setOutcomeEl) setOutcomeEl.value = dashboardSettings.defaultFilterDate.outcome || 'all';
         if (setFirstScoreEl) setFirstScoreEl.value = dashboardSettings.defaultFilterDate.firstScore || 'all';
+        if (setRegEl) setRegEl.value = String(dashboardSettings.regulationPaMultiplier);
 
         if (!isFilterInitialized) {
             document.getElementById('btn-clear-dashboard-filter').click(); // 初回ロード時にDBのデフォルトフィルタを適用
@@ -2831,18 +2895,19 @@ function handleExportPsCsv() {
 function renderRanking() {
     const { games, bStats, pStats, fStats } = currentFiltered;
     const gameCount = games ? games.length : 0;
-    const regulationPA = gameCount * 2;
+    const regMultiplier = normalizeRegulationPaMultiplier(dashboardSettings.regulationPaMultiplier);
+    const regulationPA = Math.round(gameCount * regMultiplier);
 
     const infoEl = document.getElementById('ranking-summary-info');
     if (infoEl) {
-        infoEl.textContent = `対象試合: ${gameCount}試合 / 規定打席: ${regulationPA}打席 (試合数×2)`;
+        infoEl.textContent = `対象試合: ${gameCount}試合 / 規定打席: ${regulationPA}打席 (試合数×${regMultiplier})`;
     }
 
     const noteEl = document.getElementById('ranking-mode-note');
     if (noteEl) {
         noteEl.textContent = isRankingRegulationEnabled
-            ? '※規定打席＝対象試合数×2打席（規定到達者を上位、規定未満を薄グレー網掛けで下段に表示）'
-            : '※規定打席を考慮せず全打者を合算順位で表示中（規定打席＝対象試合数×2打席）';
+            ? `※規定打席＝対象試合数×${regMultiplier}打席（規定到達者を上位、規定未満を薄グレー網掛けで下段に表示）`
+            : `※規定打席を考慮せず全打者を合算順位で表示中（規定打席＝対象試合数×${regMultiplier}打席）`;
     }
 
     const bMap = {}, pMap = {}, fMap = {};
@@ -3063,6 +3128,34 @@ function renderHomeTeamList() {
             <button onclick="window.dashboard_removeHomeTeam('${name}')" class="text-red-500 hover:text-red-700 font-bold">&times;</button>
         </div>`
     ).join('');
+}
+
+async function handleSaveRegulationPaMultiplier() {
+    const inputEl = document.getElementById('setting-regulation-pa-multiplier');
+    const rawNum = parseFloat(inputEl?.value);
+    if (!Number.isFinite(rawNum) || rawNum <= 0) {
+        return alert('規定打席数の係数は 0.1 以上の数値を入力してください。');
+    }
+    const multiplier = normalizeRegulationPaMultiplier(rawNum);
+    if (inputEl) inputEl.value = String(multiplier);
+
+    const payload = { multiplier, _updatedAt: Date.now() };
+    localStorage.setItem('ants_regulationPaMultiplier', String(multiplier));
+    dashboardSettings.regulationPaMultiplier = multiplier;
+
+    showLoading('規定打席係数を保存中 (DB同期)...');
+    try {
+        await syncDashboardSettingToDb('regulationPaMultiplier', payload, 'DASHBOARD_REGULATION_PA', payload);
+        updateSettingsSyncStatusUi(true, `規定打席係数 (×${multiplier}) をSupabase DBへ保存・同期しました`);
+        alert(`規定打席係数を「${multiplier}」に保存し、DBと同期しました。`);
+    } catch (e) {
+        console.error('Supabase sync failed', e);
+        updateSettingsSyncStatusUi(false, `DB同期に失敗 (このブラウザのみ保存): ${e.message}`);
+        alert('DBへの同期に失敗しましたが、このブラウザには保存されました: ' + e.message);
+    } finally {
+        hideLoading();
+    }
+    renderRanking();
 }
 
 async function handleAddHomeTeam() {
