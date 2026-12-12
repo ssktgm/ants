@@ -3,6 +3,7 @@ import { initDashboardApp } from './dashboard.js';
 import { initPositionSimulator } from './position_simulator.js';
 import { initInfoApp } from './info.js';
 import { openSurveyResponsePage } from './survey.js';
+import { initTrainingApp, cleanupTrainingView } from './training.js';
 
 // ==========================================
 // ★Vercel環境変数からSupabase情報を読み込む (フォールバック付き)
@@ -369,12 +370,28 @@ function initAppDOM() {
             };
         }
 
-        // ポジション & Info ナビゲーションイベント
+        const btnTraining = document.getElementById('btn-app-training');
+        if (btnTraining) {
+            btnTraining.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-rose-600 hover:bg-rose-700 hover:shadow-lg text-white text-left';
+            btnTraining.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">⏱️</span><span>トレーニング</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
+            btnTraining.onclick = () => {
+                switchAuthScreen('training-view');
+                initTrainingApp();
+            };
+        }
+        document.getElementById('btn-back-to-menu-training')?.addEventListener('click', () => switchAuthScreen('app-menu-view'));
+        document.getElementById('btn-logout-training')?.addEventListener('click', handleLogout);
+
+        // ポジション & Info & トレーニング ナビゲーションイベント
         document.getElementById('nav-info')?.addEventListener('click', async () => {
             await withLoading(async () => {
                 await initInfoApp({ supabaseClient, currentUser, currentUserRole });
             }, 'Info画面を準備中...');
             switchAuthScreen('info-view');
+        });
+        document.getElementById('nav-training')?.addEventListener('click', () => {
+            switchAuthScreen('training-view');
+            initTrainingApp();
         });
         document.getElementById('nav-simulator')?.addEventListener('click', () => {
             switchAuthScreen('position-simulator-view');
@@ -421,10 +438,13 @@ function pushHistoryState(screenId, subView = null) {
 
 // 画面切り替えヘルパー関数
 export function switchAuthScreen(screenId, subView = null) {
-    ['auth-view', 'signup-view', 'password-reset-view', 'password-update-view', 'app-menu-view', 'app-view', 'attendance-view', 'view-users', 'dashboard-view', 'dashboard-settings', 'position-simulator-view', 'info-view', 'survey-respond-view'].forEach(id => {
+    ['auth-view', 'signup-view', 'password-reset-view', 'password-update-view', 'app-menu-view', 'app-view', 'attendance-view', 'view-users', 'dashboard-view', 'dashboard-settings', 'position-simulator-view', 'info-view', 'training-view', 'survey-respond-view'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
     });
+    if (screenId !== 'training-view') {
+        cleanupTrainingView();
+    }
     const targetEl = document.getElementById(screenId);
     if (targetEl) targetEl.classList.remove('hidden');
     
@@ -506,6 +526,10 @@ window.addEventListener('popstate', async (e) => {
         if (e.state && e.state.screenId) {
             switchAuthScreen(e.state.screenId, e.state.subView);
             
+            if (e.state.screenId === 'training-view') {
+                initTrainingApp();
+            }
+
             // app-view の内部タブ復元
             if (e.state.screenId === 'app-view') {
                 if (e.state.subView === 'users') {
@@ -765,7 +789,7 @@ if (supabaseClient) {
                     // URLハッシュから前回開いていた画面を復元（タブ復帰やリロード対策）
                     const hash = window.location.hash;
                     if (hash && hash !== '#app-menu-view' && hash !== '#auth-view') {
-                        const validScreens = ['app-view', 'attendance-view', 'dashboard-view', 'position-simulator-view', 'info-view'];
+                        const validScreens = ['app-view', 'attendance-view', 'dashboard-view', 'position-simulator-view', 'info-view', 'training-view'];
                         let restored = false;
                         for (const sId of validScreens) {
                             if (hash.startsWith('#' + sId)) {
@@ -807,6 +831,9 @@ if (supabaseClient) {
                                         console.error("Info init error:", err);
                                         forceHideLoading();
                                     });
+                                } else if (sId === 'training-view') {
+                                    switchAuthScreen('training-view');
+                                    initTrainingApp();
                                 }
                                 restored = true;
                                 break;
