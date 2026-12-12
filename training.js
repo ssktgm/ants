@@ -38,6 +38,7 @@ let groups = [];
 let logs = [];
 let tickInterval = null;
 let audioCtx = null;
+let whistleNoiseBuffer = null;
 let wakeLockSentinel = null;
 let isBound = false;
 let isInitialized = false;
@@ -199,26 +200,101 @@ function playCountdownBeep() {
     playTone(783.99, 0.09, 'sine', 0.42, 0);
 }
 
+function getWhistleNoiseBuffer(ctx) {
+    if (!whistleNoiseBuffer || whistleNoiseBuffer.sampleRate !== ctx.sampleRate) {
+        const length = Math.floor(ctx.sampleRate * 0.6);
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+        whistleNoiseBuffer = buffer;
+    }
+    return whistleNoiseBuffer;
+}
+
 function playStartSound() {
     try {
         const ctx = unlockAudio();
         if (!ctx) return;
         const startAt = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(1174.66, startAt);
-        osc.frequency.linearRampToValueAtTime(1318.51, startAt + 0.12);
+        const stopAt = startAt + 0.55;
 
-        gain.gain.setValueAtTime(0.0001, startAt);
-        gain.gain.exponentialRampToValueAtTime(0.55, startAt + 0.015);
-        gain.gain.setValueAtTime(0.5, startAt + 0.32);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.45);
+        // 全体エンベロープ
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.0001, startAt);
+        masterGain.gain.exponentialRampToValueAtTime(0.55, startAt + 0.025);
+        masterGain.gain.setValueAtTime(0.5, startAt + 0.42);
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.52);
+        masterGain.connect(ctx.destination);
 
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(startAt);
-        osc.stop(startAt + 0.48);
+        // トレモロ用ゲイン
+        const tremoloGain = ctx.createGain();
+        tremoloGain.gain.setValueAtTime(0.78, startAt);
+        tremoloGain.connect(masterGain);
+
+        // 主音（吹き始めの立ち上がりピッチ変化）
+        const osc1 = ctx.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(2450, startAt);
+        osc1.frequency.linearRampToValueAtTime(2780, startAt + 0.04);
+        osc1.frequency.linearRampToValueAtTime(2680, startAt + 0.52);
+        osc1.connect(tremoloGain);
+
+        // 倍音（ホイッスルの輪郭）
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(4900, startAt);
+        osc2.frequency.linearRampToValueAtTime(5560, startAt + 0.04);
+        const osc2Gain = ctx.createGain();
+        osc2Gain.gain.setValueAtTime(0.08, startAt);
+        osc2.connect(osc2Gain);
+        osc2Gain.connect(tremoloGain);
+
+        // コルク玉の震え LFO (FM + AM)
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(38, startAt);
+
+        const lfoFreqGain = ctx.createGain();
+        lfoFreqGain.gain.setValueAtTime(95, startAt);
+        lfo.connect(lfoFreqGain);
+        lfoFreqGain.connect(osc1.frequency);
+
+        const lfoAmpGain = ctx.createGain();
+        lfoAmpGain.gain.setValueAtTime(0.22, startAt);
+        lfo.connect(lfoAmpGain);
+        lfoAmpGain.connect(tremoloGain.gain);
+
+        // 息の空気音（バンドパスフィルタを通したホワイトノイズ）
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = getWhistleNoiseBuffer(ctx);
+
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = 'bandpass';
+        bandpass.frequency.setValueAtTime(2780, startAt);
+        bandpass.Q.setValueAtTime(3.5, startAt);
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.0001, startAt);
+        noiseGain.gain.exponentialRampToValueAtTime(0.18, startAt + 0.025);
+        noiseGain.gain.linearRampToValueAtTime(0.1, startAt + 0.12);
+        noiseGain.gain.setValueAtTime(0.1, startAt + 0.42);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.52);
+
+        noiseSrc.connect(bandpass);
+        bandpass.connect(noiseGain);
+        noiseGain.connect(masterGain);
+
+        osc1.start(startAt);
+        osc2.start(startAt);
+        lfo.start(startAt);
+        noiseSrc.start(startAt);
+
+        osc1.stop(stopAt);
+        osc2.stop(stopAt);
+        lfo.stop(stopAt);
+        noiseSrc.stop(stopAt);
     } catch (e) {
         // 無音フォールバック
     }
