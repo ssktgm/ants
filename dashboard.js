@@ -9,13 +9,64 @@ let allGameDetails = []; // DB (master_data: SCORER_GAME_DETAIL_*) から取得�
 let tempPreviewDetails = []; // ファイル読込時の一時プレビュー用詳細データ
 let dashboardSettings = {
     homeTeamNames: ['ありんこアントス@A軍'],
+    homeTeamRegex: 'ありんこアントス@A軍',
     defaultFilterDate: { from: '', to: '', teamRegex: '', category: '', outcome: 'all', firstScore: 'all' },
     regulationPaMultiplier: 2
 };
+let activeHomeTeamRegexObj = null;
+
 function normalizeRegulationPaMultiplier(val) {
     const num = parseFloat(val);
     if (!Number.isFinite(num) || num <= 0) return 2;
     return Math.min(10, Math.max(0.1, Math.round(num * 10) / 10));
+}
+
+function escapeRegexLiteral(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildDefaultHomeTeamRegexFromNames(names) {
+    const list = Array.isArray(names) ? names.map(n => String(n || '').trim()).filter(Boolean) : [];
+    if (list.length === 0) return 'ありんこアントス@A軍';
+    if (list.length === 1) {
+        try {
+            new RegExp(list[0], 'i');
+            return list[0];
+        } catch (e) {
+            return escapeRegexLiteral(list[0]);
+        }
+    }
+    const escaped = list.map(escapeRegexLiteral);
+    const hasSquadTag = list.some(n => n.includes('@') || /\[[^\]]+\]/.test(n));
+    return hasSquadTag ? `^(?:${escaped.join('|')})$` : escaped.join('|');
+}
+
+function compileHomeTeamRegExp(pattern) {
+    const raw = String(pattern ?? '').trim();
+    if (!raw) return { regex: null, error: null, empty: true };
+    try {
+        return { regex: new RegExp(raw, 'i'), error: null, empty: false };
+    } catch (err) {
+        return { regex: null, error: err?.message || '正規表現が不正です', empty: false };
+    }
+}
+
+function getActiveHomeTeamRegExp() {
+    if (activeHomeTeamRegexObj) return activeHomeTeamRegexObj;
+    const saved = compileHomeTeamRegExp(dashboardSettings.homeTeamRegex);
+    if (saved.regex) return saved.regex;
+    const fallback = compileHomeTeamRegExp(buildDefaultHomeTeamRegexFromNames(dashboardSettings.homeTeamNames));
+    return fallback.regex;
+}
+
+function testTeamNameWithRegExp(teamName, regex) {
+    if (!teamName || !regex) return false;
+    const trimmed = String(teamName).trim();
+    // 単に「ありんこ」のみ、「アントス」のみとなっているものは除外
+    if (!trimmed || trimmed === 'ありんこ' || trimmed === 'アントス') return false;
+    if (regex.test(trimmed)) return true;
+    const normalized = trimmed.replace(/\[([^\]]+)\]/g, '@$1').trim();
+    return normalized !== trimmed && regex.test(normalized);
 }
 let isFilterInitialized = false;
 let isRankingRegulationEnabled = true;
@@ -108,7 +159,7 @@ function setupDashboardUI() {
                     <span class="text-[11px] text-gray-400 font-medium hidden sm:inline">選択項目を変更すると自動で即時再集計されます</span>
                 </div>
 
-                <!-- 1行目: 期間 / 相手チーム / 大会カテゴリ -->
+                <!-- 1行目: 期間 / 集計対象チーム / 相手チーム -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
                     <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
                         <label class="block text-xs font-bold text-gray-600 mb-1">📅 期間指定</label>
@@ -119,17 +170,22 @@ function setupDashboardUI() {
                         </div>
                     </div>
                     <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
+                        <label class="block text-xs font-bold text-gray-600 mb-1">🏠 集計対象チーム (正規表現)</label>
+                        <input type="text" id="db-filter-home-team-regex" class="border border-gray-300 p-1.5 rounded-md w-full text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none" placeholder="例: ありんこアントス@A軍">
+                        <div id="db-filter-home-team-regex-error" class="hidden text-[10px] text-red-600 font-bold mt-1"></div>
+                    </div>
+                    <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
                         <label class="block text-xs font-bold text-gray-600 mb-1">⚔️ 相手チーム名 (正規表現可)</label>
                         <input type="text" id="db-filter-team-regex" class="border border-gray-300 p-1.5 rounded-md w-full text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none" placeholder="例: イーグルス|シャークス">
                     </div>
+                </div>
+
+                <!-- 2行目: 大会カテゴリ / 勝敗結果 / 先制点 / 操作ボタン -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
                     <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
                         <label class="block text-xs font-bold text-gray-600 mb-1">🏆 大会・カテゴリ (カンマ区切り)</label>
                         <input type="text" id="db-filter-category" class="border border-gray-300 p-1.5 rounded-md w-full text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none" placeholder="例: 練習試合, 東部近隣大会">
                     </div>
-                </div>
-
-                <!-- 2行目: 勝敗結果 / 先制点 / 操作ボタン -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
                     <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
                         <label class="block text-xs font-bold text-gray-600 mb-1">📊 勝敗結果</label>
                         <select id="db-filter-outcome" class="border border-gray-300 p-1.5 rounded-md w-full text-xs font-bold text-gray-800 bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none cursor-pointer">
@@ -452,12 +508,15 @@ function setupDashboardUI() {
                     <h3 class="font-bold text-lg mb-4 text-gray-800 border-b pb-2">集計設定</h3>
                     <div class="space-y-4">
                         <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-2">自チームとして集計するチーム名 (DB同期)</label>
-                            <div id="home-team-list" class="flex flex-wrap gap-2 mb-3"></div>
-                            <div class="flex items-center space-x-2">
-                                <input type="text" id="new-home-team-name" placeholder="チーム名を追加 (例: ありんこアントス@A軍)" class="border p-2 rounded w-full md:w-1/2">
-                                <button id="btn-add-home-team" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold shadow-sm">追加</button>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">集計対象チームのデフォルト正規表現 (DB同期)</label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="setting-default-home-team-regex" placeholder="例: ありんこアントス@A軍 または ありんこアントス@[AB]軍" class="border p-2 rounded w-full md:w-2/3 text-sm font-mono bg-white">
+                                <button type="button" id="btn-save-home-team-regex" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold shadow-sm text-sm">正規表現を保存 (DB同期)</button>
                             </div>
+                            <div id="setting-home-team-regex-preview" class="mt-2 text-xs"></div>
+                            <p class="text-xs text-gray-500 mt-2">
+                                ※大文字/小文字は区別されません。例: <code>ありんこアントス@A軍</code>（A軍のみ）、<code>ありんこアントス@[AB]軍</code>（A軍・B軍両方）、<code>^(ありんこアントス@A軍|ありんこアントス)$</code>（A軍と無印のみ）。保存した値は全端末の「🏠 集計対象チーム」の初期値・リセット値としてDB同期されます。
+                            </p>
                         </div>
                         <div class="mt-6 border-t pt-4">
                             <label class="block text-sm font-bold text-gray-700 mb-2">デフォルトのフィルタ設定 (DB同期)</label>
@@ -877,13 +936,15 @@ function setupDashboardUI() {
         ['db-filter-date-from', 'db-filter-date-to', 'db-filter-outcome', 'db-filter-first-score'].forEach(id => {
             document.getElementById(id)?.addEventListener('change', applyFiltersAndRender);
         });
-        ['db-filter-team-regex', 'db-filter-category'].forEach(id => {
+        ['db-filter-home-team-regex', 'db-filter-team-regex', 'db-filter-category'].forEach(id => {
             document.getElementById(id)?.addEventListener('change', applyFiltersAndRender);
             document.getElementById(id)?.addEventListener('input', applyFiltersAndRender);
         });
         document.getElementById('btn-clear-dashboard-filter').addEventListener('click', () => {
             document.getElementById('db-filter-date-from').value = dashboardSettings.defaultFilterDate.from || '';
             document.getElementById('db-filter-date-to').value = dashboardSettings.defaultFilterDate.to || '';
+            const homeFilterEl = document.getElementById('db-filter-home-team-regex');
+            if (homeFilterEl) homeFilterEl.value = dashboardSettings.homeTeamRegex || '';
             document.getElementById('db-filter-team-regex').value = dashboardSettings.defaultFilterDate.teamRegex || '';
             document.getElementById('db-filter-category').value = dashboardSettings.defaultFilterDate.category || '';
             const outcomeEl = document.getElementById('db-filter-outcome');
@@ -915,7 +976,9 @@ function setupDashboardUI() {
         document.getElementById('comp-ma-window')?.addEventListener('change', renderComparison);
         document.getElementById('comp-ma-window')?.addEventListener('input', renderComparison);
 
-        document.getElementById('btn-add-home-team')?.addEventListener('click', handleAddHomeTeam);
+        document.getElementById('btn-save-home-team-regex')?.addEventListener('click', handleSaveHomeTeamRegex);
+        document.getElementById('setting-default-home-team-regex')?.addEventListener('input', () => renderHomeTeamRegexPreview());
+        document.getElementById('setting-default-home-team-regex')?.addEventListener('change', () => renderHomeTeamRegexPreview());
         document.getElementById('btn-save-regulation-pa')?.addEventListener('click', handleSaveRegulationPaMultiplier);
 
         document.getElementById('btn-save-default-date')?.addEventListener('click', async () => {
@@ -929,19 +992,32 @@ function setupDashboardUI() {
             const regMult = normalizeRegulationPaMultiplier(regMultInput ? regMultInput.value : dashboardSettings.regulationPaMultiplier);
             if (regMultInput) regMultInput.value = String(regMult);
 
+            const homeTeamRegexInput = document.getElementById('setting-default-home-team-regex');
+            const rawHomeRegex = (homeTeamRegexInput?.value ?? '').trim();
+            const homeTeamRegex = rawHomeRegex || dashboardSettings.homeTeamRegex || buildDefaultHomeTeamRegexFromNames(dashboardSettings.homeTeamNames);
+            const homeCompiled = compileHomeTeamRegExp(homeTeamRegex);
+            if (homeCompiled.error) {
+                alert(`集計対象チームの正規表現に誤りがあります: ${homeCompiled.error}`);
+                return;
+            }
+            if (homeTeamRegexInput) homeTeamRegexInput.value = homeTeamRegex;
+
             const updatedFilter = { from, to, teamRegex, category, outcome, firstScore, _updatedAt: Date.now() };
             const regPayload = { multiplier: regMult, _updatedAt: Date.now() };
+            const homeRegexPayload = { regex: homeTeamRegex, _updatedAt: Date.now() };
             localStorage.setItem('ants_defaultFilterDate', JSON.stringify(updatedFilter));
             localStorage.setItem('ants_regulationPaMultiplier', String(regMult));
+            localStorage.setItem('ants_homeTeamRegex', homeTeamRegex);
 
             showLoading('デフォルト設定を保存中 (DB同期)...');
             try {
                 await Promise.all([
                     syncDashboardSettingToDb('defaultFilterDate', updatedFilter, 'DASHBOARD_DEFAULT_FILTER', updatedFilter),
-                    syncDashboardSettingToDb('regulationPaMultiplier', regPayload, 'DASHBOARD_REGULATION_PA', regPayload)
+                    syncDashboardSettingToDb('regulationPaMultiplier', regPayload, 'DASHBOARD_REGULATION_PA', regPayload),
+                    syncDashboardSettingToDb('homeTeamRegex', homeRegexPayload, 'DASHBOARD_HOME_TEAM_REGEX', homeRegexPayload)
                 ]);
                 updateSettingsSyncStatusUi(true, 'デフォルト設定をSupabase DBへ保存・同期しました');
-                alert('デフォルトのフィルタ・規定打席係数をDBに保存し、同期しました。');
+                alert('デフォルト設定（集計対象チーム正規表現・フィルタ・規定打席係数）をDBに保存し、同期しました。');
             } catch (e) {
                 console.error('Supabase sync failed', e);
                 updateSettingsSyncStatusUi(false, `DB同期に失敗 (このブラウザのみ保存): ${e.message}`);
@@ -952,9 +1028,11 @@ function setupDashboardUI() {
 
             dashboardSettings.defaultFilterDate = updatedFilter;
             dashboardSettings.regulationPaMultiplier = regMult;
+            dashboardSettings.homeTeamRegex = homeTeamRegex;
 
             const filterDateFrom = document.getElementById('db-filter-date-from');
             const filterDateTo = document.getElementById('db-filter-date-to');
+            const filterHomeTeamRegex = document.getElementById('db-filter-home-team-regex');
             const filterTeamRegex = document.getElementById('db-filter-team-regex');
             const filterCategory = document.getElementById('db-filter-category');
             const filterOutcome = document.getElementById('db-filter-outcome');
@@ -962,11 +1040,13 @@ function setupDashboardUI() {
 
             if (filterDateFrom) filterDateFrom.value = from;
             if (filterDateTo) filterDateTo.value = to;
+            if (filterHomeTeamRegex) filterHomeTeamRegex.value = homeTeamRegex;
             if (filterTeamRegex) filterTeamRegex.value = teamRegex;
             if (filterCategory) filterCategory.value = category;
             if (filterOutcome) filterOutcome.value = outcome;
             if (filterFirstScore) filterFirstScore.value = firstScore;
 
+            renderHomeTeamRegexPreview(homeTeamRegex);
             applyFiltersAndRender();
         });
     }
@@ -1061,7 +1141,7 @@ async function loadDashboardData() {
             fetchAllRows(() => supabaseClient.from('pitcher_stats').select('*').order('game_id', { ascending: true }).order('player_id', { ascending: true })),
             fetchAllRows(() => supabaseClient.from('players').select('*').order('id', { ascending: true })),
             supabaseClient.from('dashboard_settings').select('*'),
-            supabaseClient.from('master_data').select('key, data').in('key', ['DASHBOARD_DEFAULT_FILTER', 'DASHBOARD_HOME_TEAMS', 'DASHBOARD_REGULATION_PA']),
+            supabaseClient.from('master_data').select('key, data').in('key', ['DASHBOARD_DEFAULT_FILTER', 'DASHBOARD_HOME_TEAMS', 'DASHBOARD_HOME_TEAM_REGEX', 'DASHBOARD_REGULATION_PA']),
             fetchAllRows(() => supabaseClient.from('master_data').select('key, data').like('key', 'SCORER_GAME_DETAIL_%').order('key', { ascending: true }))
         ]);
         
@@ -1083,12 +1163,15 @@ async function loadDashboardData() {
         
         // デフォルト初期値の定義
         let homeTeamNames = ['ありんこアントス@A軍'];
+        let homeTeamRegex = 'ありんこアントス@A軍';
         let defaultFilterDate = { from: '', to: '', teamRegex: '', category: '', outcome: 'all', firstScore: 'all' };
         let regulationPaMultiplier = 2;
         let loadedHomeFromDb = false;
+        let loadedHomeRegexFromDb = false;
         let loadedFilterFromDb = false;
         let loadedRegFromDb = false;
         let bestHomeTs = -1;
+        let bestHomeRegexTs = -1;
         let bestFilterTs = -1;
         let bestRegTs = -1;
 
@@ -1132,6 +1215,16 @@ async function loadDashboardData() {
                     bestRegTs = typeof regVal === 'object' ? Number(regVal._updatedAt || 0) : 0;
                 }
             }
+            const homeRegexObj = settingsData.find(s => s.key === 'homeTeamRegex');
+            const homeRegexVal = parseMaybeJson(homeRegexObj?.value);
+            if (homeRegexVal !== null && homeRegexVal !== undefined) {
+                const rawRegex = typeof homeRegexVal === 'object' ? homeRegexVal.regex : homeRegexVal;
+                if (typeof rawRegex === 'string' && rawRegex.trim() && !compileHomeTeamRegExp(rawRegex).error) {
+                    homeTeamRegex = rawRegex.trim();
+                    loadedHomeRegexFromDb = true;
+                    bestHomeRegexTs = typeof homeRegexVal === 'object' ? Number(homeRegexVal._updatedAt || 0) : 0;
+                }
+            }
         }
 
         if (Array.isArray(masterSettingsData)) {
@@ -1172,6 +1265,17 @@ async function loadDashboardData() {
                     regulationPaMultiplier = normalizeRegulationPaMultiplier(rawMult);
                     loadedRegFromDb = true;
                     bestRegTs = ts;
+                }
+            }
+            const mHomeRegex = masterSettingsData.find(m => m.key === 'DASHBOARD_HOME_TEAM_REGEX');
+            const mHomeRegexData = parseMaybeJson(mHomeRegex?.data);
+            if (mHomeRegexData !== null && mHomeRegexData !== undefined) {
+                const rawRegex = typeof mHomeRegexData === 'object' ? mHomeRegexData.regex : mHomeRegexData;
+                const ts = typeof mHomeRegexData === 'object' ? Number(mHomeRegexData._updatedAt || 1) : 1;
+                if (typeof rawRegex === 'string' && rawRegex.trim() && !compileHomeTeamRegExp(rawRegex).error && (!loadedHomeRegexFromDb || ts >= bestHomeRegexTs)) {
+                    homeTeamRegex = rawRegex.trim();
+                    loadedHomeRegexFromDb = true;
+                    bestHomeRegexTs = ts;
                 }
             }
         }
@@ -1218,13 +1322,29 @@ async function loadDashboardData() {
             }
         }
 
-        updateSettingsSyncStatusUi(loadedFilterFromDb || loadedHomeFromDb || loadedRegFromDb);
+        if (loadedHomeRegexFromDb) {
+            localStorage.setItem('ants_homeTeamRegex', homeTeamRegex);
+        } else if (loadedHomeFromDb) {
+            homeTeamRegex = buildDefaultHomeTeamRegexFromNames(homeTeamNames);
+        } else {
+            const localHomeRegex = localStorage.getItem('ants_homeTeamRegex');
+            if (localHomeRegex && localHomeRegex.trim() && !compileHomeTeamRegExp(localHomeRegex).error) {
+                homeTeamRegex = localHomeRegex.trim();
+            } else {
+                homeTeamRegex = buildDefaultHomeTeamRegexFromNames(homeTeamNames);
+            }
+        }
+
+        updateSettingsSyncStatusUi(loadedFilterFromDb || loadedHomeFromDb || loadedHomeRegexFromDb || loadedRegFromDb);
 
         dashboardSettings.homeTeamNames = homeTeamNames;
+        dashboardSettings.homeTeamRegex = homeTeamRegex;
         dashboardSettings.defaultFilterDate = defaultFilterDate;
         dashboardSettings.regulationPaMultiplier = regulationPaMultiplier;
 
-        renderHomeTeamList();
+        const setHomeRegexEl = document.getElementById('setting-default-home-team-regex');
+        if (setHomeRegexEl) setHomeRegexEl.value = dashboardSettings.homeTeamRegex || '';
+        renderHomeTeamRegexPreview(dashboardSettings.homeTeamRegex);
         const setFromEl = document.getElementById('setting-default-date-from');
         const setToEl = document.getElementById('setting-default-date-to');
         const setRegexEl = document.getElementById('setting-default-team-regex');
@@ -1245,6 +1365,10 @@ async function loadDashboardData() {
             document.getElementById('btn-clear-dashboard-filter').click(); // 初回ロード時にDBのデフォルトフィルタを適用
             isFilterInitialized = true;
         } else {
+            const filterHomeEl = document.getElementById('db-filter-home-team-regex');
+            if (filterHomeEl && !filterHomeEl.value.trim()) {
+                filterHomeEl.value = dashboardSettings.homeTeamRegex || '';
+            }
             applyFiltersAndRender();
         }
         renderDuplicateGamesPreview();
@@ -1257,52 +1381,9 @@ async function loadDashboardData() {
     }
 }
 
-// 自チーム名にマッチするか判定する共通関数 (部隊タグ @A軍 / @B軍 を区別しつつ表記ブレに対応)
+// 自チーム名にマッチするか判定する共通関数 (正規表現で柔軟に集計対象チームを指定可能)
 function isHomeTeam(teamName) {
-    if (!teamName) return false;
-    const trimmed = teamName.trim();
-    // 単に「ありんこ」のみ、「アントス」のみとなっているものは除外
-    if (trimmed === 'ありんこ' || trimmed === 'アントス') return false;
-
-    const splitTeamAndSquad = (raw) => {
-        const normalized = String(raw || '').replace(/\[([^\]]+)\]/g, '@$1').trim();
-        const atIdx = normalized.indexOf('@');
-        if (atIdx === -1) return { base: normalized, squad: '' };
-        return {
-            base: normalized.slice(0, atIdx).trim(),
-            squad: normalized.slice(atIdx + 1).trim()
-        };
-    };
-
-    const target = splitTeamAndSquad(trimmed);
-    const parsedConfigs = dashboardSettings.homeTeamNames
-        .map(n => (n ? { raw: n.trim(), ...splitTeamAndSquad(n) } : null))
-        .filter(Boolean);
-
-    return parsedConfigs.some(cfg => {
-        if (trimmed === cfg.raw) return true;
-        try {
-            if (new RegExp(`^${cfg.raw}$`, 'i').test(trimmed)) return true;
-        } catch (e) {}
-
-        if (!cfg.base || !target.base) return false;
-        const baseMatched = target.base.toLowerCase() === cfg.base.toLowerCase() ||
-            target.base.includes(cfg.base) || cfg.base.includes(target.base);
-        if (!baseMatched) return false;
-
-        // 設定側に @A軍 などの部隊指定がある場合は、同じ部隊タグを持つチームのみ一致させる
-        if (cfg.squad) {
-            return target.squad.toLowerCase() === cfg.squad.toLowerCase();
-        }
-        // 同ベース名に対して別エントリで部隊指定がある場合は、無印エントリは無印チームのみに一致させる（例: [@A軍, 無印] で @B軍 を混ぜない）
-        const hasSpecificSquadForBase = parsedConfigs.some(other =>
-            other.squad && other.base.toLowerCase() === cfg.base.toLowerCase()
-        );
-        if (hasSpecificSquadForBase) {
-            return !target.squad;
-        }
-        return true;
-    });
+    return testTeamNameWithRegExp(teamName, getActiveHomeTeamRegExp());
 }
 
 // 試合結果の得点をパースして自チーム得点 (tr) と相手チーム得点 (or) を取得するヘルパー関数
@@ -1413,6 +1494,36 @@ function normalizePlayerNameKey(name) {
 
 let currentFiltered = { games: [], bStats: [], pStats: [] };
 function applyFiltersAndRender() {
+    const homeTeamRegexEl = document.getElementById('db-filter-home-team-regex');
+    const homeErrEl = document.getElementById('db-filter-home-team-regex-error');
+    const homeCompiled = compileHomeTeamRegExp(homeTeamRegexEl?.value ?? '');
+    if (homeCompiled.error) {
+        if (homeErrEl) {
+            homeErrEl.textContent = `⚠️ 正規表現エラー: ${homeCompiled.error}`;
+            homeErrEl.classList.remove('hidden');
+        }
+        homeTeamRegexEl?.classList.add('border-red-500');
+        if (!activeHomeTeamRegexObj) {
+            activeHomeTeamRegexObj = compileHomeTeamRegExp(dashboardSettings.homeTeamRegex).regex
+                || compileHomeTeamRegExp(buildDefaultHomeTeamRegexFromNames(dashboardSettings.homeTeamNames)).regex;
+        }
+    } else if (homeCompiled.empty) {
+        if (homeErrEl) {
+            homeErrEl.textContent = '';
+            homeErrEl.classList.add('hidden');
+        }
+        homeTeamRegexEl?.classList.remove('border-red-500');
+        activeHomeTeamRegexObj = compileHomeTeamRegExp(dashboardSettings.homeTeamRegex).regex
+            || compileHomeTeamRegExp(buildDefaultHomeTeamRegexFromNames(dashboardSettings.homeTeamNames)).regex;
+    } else {
+        if (homeErrEl) {
+            homeErrEl.textContent = '';
+            homeErrEl.classList.add('hidden');
+        }
+        homeTeamRegexEl?.classList.remove('border-red-500');
+        activeHomeTeamRegexObj = homeCompiled.regex;
+    }
+
     const from = document.getElementById('db-filter-date-from').value;
     const to = document.getElementById('db-filter-date-to').value;
     const teamRegexStr = document.getElementById('db-filter-team-regex').value;
@@ -3119,15 +3230,91 @@ async function renderComparison() {
 }
 
 // --- タブ6: 設定 ---
-function renderHomeTeamList() {
-    const listEl = document.getElementById('home-team-list');
-    if (!listEl) return;
-    listEl.innerHTML = dashboardSettings.homeTeamNames.map(name => 
-        `<div class="bg-gray-200 text-gray-800 text-sm font-medium px-3 py-1 rounded-full flex items-center gap-2">
-            <span>${name}</span>
-            <button onclick="window.dashboard_removeHomeTeam('${name}')" class="text-red-500 hover:text-red-700 font-bold">&times;</button>
-        </div>`
-    ).join('');
+function renderHomeTeamRegexPreview(overridePattern = null) {
+    const previewEl = document.getElementById('setting-home-team-regex-preview');
+    if (!previewEl) return;
+    const inputEl = document.getElementById('setting-default-home-team-regex');
+    const pattern = overridePattern !== null ? overridePattern : (inputEl ? inputEl.value : dashboardSettings.homeTeamRegex);
+    const compiled = compileHomeTeamRegExp(pattern);
+
+    if (compiled.empty) {
+        previewEl.className = 'mt-2 text-xs text-red-600 font-bold bg-red-50 border border-red-200 rounded p-2';
+        previewEl.textContent = '⚠️ 正規表現を入力してください（空欄のままでは保存できません）';
+        return;
+    }
+    if (compiled.error) {
+        previewEl.className = 'mt-2 text-xs text-red-600 font-bold bg-red-50 border border-red-200 rounded p-2';
+        previewEl.textContent = `⚠️ 正規表現エラー: ${compiled.error}`;
+        return;
+    }
+
+    const regex = compiled.regex;
+    const matchedTeamSet = new Set();
+    let matchedGameCount = 0;
+
+    (allGames || []).forEach(g => {
+        const t1 = (g.team_first || '').trim();
+        const t2 = (g.team_second || '').trim();
+        const tc = (g.title || '') + (g.category || '');
+        if (t1 === 'ありんこ' || t1 === 'アントス' || t2 === 'ありんこ' || t2 === 'アントス') return;
+        if (tc.includes('紅白') || t1.includes('紅白') || t2.includes('紅白')) return;
+
+        const m1 = testTeamNameWithRegExp(t1, regex);
+        const m2 = testTeamNameWithRegExp(t2, regex);
+        if (m1) matchedTeamSet.add(t1);
+        if (m2) matchedTeamSet.add(t2);
+        if ((m1 && !m2) || (!m1 && m2)) matchedGameCount++;
+    });
+
+    const matchedTeams = Array.from(matchedTeamSet).sort((a, b) => a.localeCompare(b));
+    if (matchedTeams.length === 0) {
+        previewEl.className = 'mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded p-2';
+        previewEl.textContent = '現在のDB内の試合データには一致するチーム名がありません（例: ありんこアントス@A軍）。';
+        return;
+    }
+
+    previewEl.className = 'mt-2 text-xs bg-emerald-50 border border-emerald-200 rounded p-2 space-y-1 text-emerald-900';
+    previewEl.innerHTML = `
+        <div class="font-bold">✅ 現在のDBで一致: <span class="text-emerald-700">${matchedTeams.length}チーム / ${matchedGameCount}試合</span></div>
+        <div class="flex flex-wrap gap-1.5">${matchedTeams.map(name => `<span class="bg-white border border-emerald-300 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">${escapeHtml(name)}</span>`).join('')}</div>
+    `;
+}
+
+async function handleSaveHomeTeamRegex() {
+    const inputEl = document.getElementById('setting-default-home-team-regex');
+    const pattern = String(inputEl?.value ?? '').trim();
+    if (!pattern) {
+        alert('集計対象チームの正規表現を入力してください。');
+        return;
+    }
+    const compiled = compileHomeTeamRegExp(pattern);
+    if (compiled.error) {
+        alert(`正規表現に誤りがあります: ${compiled.error}`);
+        return;
+    }
+    if (inputEl) inputEl.value = pattern;
+
+    const payload = { regex: pattern, _updatedAt: Date.now() };
+    localStorage.setItem('ants_homeTeamRegex', pattern);
+    dashboardSettings.homeTeamRegex = pattern;
+
+    showLoading('集計対象チームのデフォルト正規表現を保存中 (DB同期)...');
+    try {
+        await syncDashboardSettingToDb('homeTeamRegex', payload, 'DASHBOARD_HOME_TEAM_REGEX', payload);
+        updateSettingsSyncStatusUi(true, '集計対象チーム正規表現をSupabase DBへ保存・同期しました');
+        alert(`集計対象チームのデフォルト正規表現を「${pattern}」に保存し、DBと同期しました。`);
+    } catch (e) {
+        console.error('Supabase sync failed', e);
+        updateSettingsSyncStatusUi(false, `DB同期に失敗 (このブラウザのみ保存): ${e.message}`);
+        alert('DBへの同期に失敗しましたが、このブラウザには保存されました: ' + e.message);
+    } finally {
+        hideLoading();
+    }
+
+    const filterHomeEl = document.getElementById('db-filter-home-team-regex');
+    if (filterHomeEl) filterHomeEl.value = pattern;
+    renderHomeTeamRegexPreview(pattern);
+    applyFiltersAndRender();
 }
 
 async function handleSaveRegulationPaMultiplier() {
@@ -3156,53 +3343,6 @@ async function handleSaveRegulationPaMultiplier() {
         hideLoading();
     }
     renderRanking();
-}
-
-async function handleAddHomeTeam() {
-    const input = document.getElementById('new-home-team-name');
-    const newName = input.value.trim();
-    if (!newName || dashboardSettings.homeTeamNames.includes(newName)) return;
-
-    const updatedTeams = [...dashboardSettings.homeTeamNames, newName];
-    localStorage.setItem('ants_homeTeamNames', JSON.stringify(updatedTeams));
-
-    showLoading('自チーム名を追加中 (DB同期)...');
-    try {
-        await syncDashboardSettingToDb('homeTeamNames', updatedTeams, 'DASHBOARD_HOME_TEAMS', { teams: updatedTeams, _updatedAt: Date.now() });
-        updateSettingsSyncStatusUi(true, '自チーム名をSupabase DBへ保存・同期しました');
-    } catch (e) {
-        console.error('Supabase sync failed', e);
-        updateSettingsSyncStatusUi(false, `DB同期に失敗 (このブラウザのみ保存): ${e.message}`);
-    } finally {
-        hideLoading();
-    }
-
-    dashboardSettings.homeTeamNames = updatedTeams;
-    renderHomeTeamList();
-    input.value = '';
-    applyFiltersAndRender();
-}
-
-window.dashboard_removeHomeTeam = async function(nameToRemove) {
-    if (!confirm(`「${nameToRemove}」を自チームから削除しますか？`)) return;
-    
-    const updatedTeams = dashboardSettings.homeTeamNames.filter(name => name !== nameToRemove);
-    localStorage.setItem('ants_homeTeamNames', JSON.stringify(updatedTeams));
-
-    showLoading('自チーム名を削除中 (DB同期)...');
-    try {
-        await syncDashboardSettingToDb('homeTeamNames', updatedTeams, 'DASHBOARD_HOME_TEAMS', { teams: updatedTeams, _updatedAt: Date.now() });
-        updateSettingsSyncStatusUi(true, '自チーム名をSupabase DBから更新・同期しました');
-    } catch (e) {
-        console.error('Supabase sync failed', e);
-        updateSettingsSyncStatusUi(false, `DB同期に失敗 (このブラウザのみ保存): ${e.message}`);
-    } finally {
-        hideLoading();
-    }
-
-    dashboardSettings.homeTeamNames = updatedTeams;
-    renderHomeTeamList();
-    applyFiltersAndRender();
 }
 
 async function handleCsvImport() {
