@@ -173,6 +173,7 @@ function setupDashboardUI() {
                         <label class="block text-xs font-bold text-gray-600 mb-1">🏠 集計対象チーム (正規表現)</label>
                         <input type="text" id="db-filter-home-team-regex" class="border border-gray-300 p-1.5 rounded-md w-full text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none" placeholder="例: ありんこアントス@A軍">
                         <div id="db-filter-home-team-regex-error" class="hidden text-[10px] text-red-600 font-bold mt-1"></div>
+                        <div id="db-filter-home-team-regex-matched" class="text-[10px] text-gray-500 mt-1 truncate"></div>
                     </div>
                     <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
                         <label class="block text-xs font-bold text-gray-600 mb-1">⚔️ 相手チーム名 (正規表現可)</label>
@@ -1590,10 +1591,34 @@ function applyFiltersAndRender() {
         return true;
     });
 
-    const gameIds = new Set(filteredGames.map(g => g.id));
-    const filteredBStats = allBatterStats.filter(s => gameIds.has(s.game_id));
-    const filteredPStats = allPitcherStats.filter(s => gameIds.has(s.game_id));
-    const filteredFStats = buildFieldingStatsFromFilteredGames(filteredGames);
+    const matchedEl = document.getElementById('db-filter-home-team-regex-matched');
+    if (matchedEl) {
+        const matchedNames = new Set();
+        filteredGames.forEach(g => {
+            if (isHomeTeam(g.team_first)) matchedNames.add((g.team_first || '').trim());
+            else if (isHomeTeam(g.team_second)) matchedNames.add((g.team_second || '').trim());
+        });
+        const list = Array.from(matchedNames).filter(Boolean).sort((a, b) => a.localeCompare(b));
+        if (list.length === 0) {
+            matchedEl.className = 'text-[10px] text-amber-700 font-bold mt-1 truncate';
+            matchedEl.textContent = '一致チーム: なし (0試合)';
+        } else {
+            const label = list.join(', ');
+            matchedEl.className = 'text-[10px] text-emerald-700 font-semibold mt-1 truncate';
+            matchedEl.title = `${label} (${filteredGames.length}試合)`;
+            matchedEl.textContent = `一致チーム: ${label} (${filteredGames.length}試合)`;
+        }
+    }
+
+    const gameIds = new Set(filteredGames.map(g => String(g.id)));
+    const detailsList = allGameDetails.length > 0 ? allGameDetails : tempPreviewDetails;
+    const prebuiltDetailIndex = Array.isArray(detailsList) && detailsList.length > 0 ? indexDetailRecords(detailsList) : null;
+    const rosterByGameId = buildGameHomeRosterMap(filteredGames, prebuiltDetailIndex);
+    const playersById = new Map((allPlayers || []).map(p => [String(p.id), p]));
+
+    const filteredBStats = allBatterStats.filter(s => gameIds.has(String(s.game_id)) && isStatRowAllowedForGameRoster(s, rosterByGameId, playersById));
+    const filteredPStats = allPitcherStats.filter(s => gameIds.has(String(s.game_id)) && isStatRowAllowedForGameRoster(s, rosterByGameId, playersById));
+    const filteredFStats = buildFieldingStatsFromFilteredGames(filteredGames, rosterByGameId, prebuiltDetailIndex);
 
     currentFiltered = { games: filteredGames, bStats: filteredBStats, pStats: filteredPStats, fStats: filteredFStats };
 
@@ -1621,20 +1646,120 @@ function parseHomePassedBallsFromCd(gd, isHomeTop, isHomeBot) {
     return pbCount;
 }
 
-function buildFieldingStatsFromFilteredGames(filteredGames) {
-    const detailsList = allGameDetails.length > 0 ? allGameDetails : tempPreviewDetails;
-    if (!Array.isArray(detailsList) || detailsList.length === 0 || !Array.isArray(filteredGames) || filteredGames.length === 0) {
-        return [];
-    }
-
+function indexDetailRecords(detailsList) {
     const detailByGid = new Map();
     const detailByKey = new Map();
-    detailsList.forEach(gd => {
+    (detailsList || []).forEach(gd => {
         if (!gd) return;
         if (gd.gid !== undefined && gd.gid !== null) detailByGid.set(String(gd.gid), gd);
         const key = `${normalizeIsoDate(gd.date)}__${(gd.tn || '').trim()}__${(gd.bn || '').trim()}`;
         if (!detailByKey.has(key)) detailByKey.set(key, gd);
     });
+    return { detailByGid, detailByKey };
+}
+
+function findMatchingGameDetail(g, detailByGid, detailByKey) {
+    if (!g) return null;
+    const gDate = normalizeIsoDate(g.date);
+    const byId = detailByGid.get(String(g.id));
+    if (byId) {
+        const dDate = normalizeIsoDate(byId.date);
+        if (!gDate || !dDate || gDate === dDate) return byId;
+    }
+    const key = `${gDate}__${(g.team_first || '').trim()}__${(g.team_second || '').trim()}`;
+    return detailByKey.get(key) || null;
+}
+
+function buildGameHomeRosterMap(filteredGames, prebuiltDetailIndex = null) {
+    const rosterByGameId = new Map();
+    const detailsList = allGameDetails.length > 0 ? allGameDetails : tempPreviewDetails;
+    if (!Array.isArray(detailsList) || detailsList.length === 0 || !Array.isArray(filteredGames) || filteredGames.length === 0) {
+        return rosterByGameId;
+    }
+    const { detailByGid, detailByKey } = prebuiltDetailIndex || indexDetailRecords(detailsList);
+    const playersById = new Map((allPlayers || []).map(p => [String(p.id), p]));
+
+    filteredGames.forEach(g => {
+        const gd = findMatchingGameDetail(g, detailByGid, detailByKey);
+        if (!gd) return;
+
+        let isHomeTop = isHomeTeam(gd.tn || g.team_first);
+        let isHomeBot = isHomeTeam(gd.bn || g.team_second);
+        if (isHomeTop === isHomeBot) {
+            isHomeTop = isHomeTeam(g.team_first);
+            isHomeBot = isHomeTeam(g.team_second);
+        }
+        if (isHomeTop === isHomeBot) return;
+
+        const homeSide = isHomeTop ? 0 : 1;
+        const cf = safeJsonParse(gd.cf, {});
+        const te = safeJsonParse(gd.te, []);
+        const pl = safeJsonParse(gd.pl, []);
+        const homeTid = (Array.isArray(te) && te[homeSide]?.id != null)
+            ? te[homeSide].id
+            : (cf?.gteams?.[homeSide]?.id ?? null);
+
+        const gamePlNameById = new Map();
+        if (Array.isArray(pl)) {
+            pl.forEach(gp => {
+                const pid = parseInt(gp.id ?? gp.pid, 10);
+                if (!isNaN(pid) && pid > 0) gamePlNameById.set(String(pid), formatScorerPlayerDisplayName(gp));
+            });
+        }
+
+        const allowedPids = new Set();
+        const gtPlayers = cf?.gteams?.[homeSide]?.players;
+        if (Array.isArray(gtPlayers)) {
+            gtPlayers.forEach(gp => {
+                const pid = parseInt(gp?.id ?? gp?.pid, 10);
+                if (!isNaN(pid) && pid > 0) allowedPids.add(String(pid));
+            });
+        }
+        if (homeTid != null) {
+            const collectByTid = (arr) => {
+                if (!Array.isArray(arr)) return;
+                arr.forEach(row => {
+                    if (row?.tid != null && String(row.tid) !== String(homeTid)) return;
+                    const pid = parseInt(row?.pid, 10);
+                    if (!isNaN(pid) && pid > 0) allowedPids.add(String(pid));
+                });
+            };
+            collectByTid(gd.fld);
+            collectByTid(gd.cat);
+        }
+
+        if (allowedPids.size === 0) return;
+
+        const allowedNormNames = new Set();
+        allowedPids.forEach(pidStr => {
+            const gName = gamePlNameById.get(pidStr);
+            if (gName && gName !== '不明') allowedNormNames.add(normalizePlayerNameKey(gName));
+            const dbName = playersById.get(pidStr)?.name;
+            if (dbName && dbName !== '不明') allowedNormNames.add(normalizePlayerNameKey(dbName));
+        });
+
+        rosterByGameId.set(String(g.id), { allowedPids, allowedNormNames, homeTid, homeSide });
+    });
+
+    return rosterByGameId;
+}
+
+function isStatRowAllowedForGameRoster(statRow, rosterByGameId, playersById) {
+    const roster = rosterByGameId.get(String(statRow.game_id));
+    if (!roster) return true;
+    if (roster.allowedPids.has(String(statRow.player_id))) return true;
+    const pName = playersById.get(String(statRow.player_id))?.name;
+    if (pName && roster.allowedNormNames.has(normalizePlayerNameKey(pName))) return true;
+    return false;
+}
+
+function buildFieldingStatsFromFilteredGames(filteredGames, rosterByGameId = null, prebuiltDetailIndex = null) {
+    const detailsList = allGameDetails.length > 0 ? allGameDetails : tempPreviewDetails;
+    if (!Array.isArray(detailsList) || detailsList.length === 0 || !Array.isArray(filteredGames) || filteredGames.length === 0) {
+        return [];
+    }
+
+    const { detailByGid, detailByKey } = prebuiltDetailIndex || indexDetailRecords(detailsList);
 
     const playersById = new Map();
     const playersByNormName = new Map();
@@ -1646,19 +1771,21 @@ function buildFieldingStatsFromFilteredGames(filteredGames) {
 
     const rows = [];
     filteredGames.forEach(g => {
-        const key = `${normalizeIsoDate(g.date)}__${(g.team_first || '').trim()}__${(g.team_second || '').trim()}`;
-        const gd = detailByGid.get(String(g.id)) || detailByKey.get(key);
+        const gd = findMatchingGameDetail(g, detailByGid, detailByKey);
         if (!gd) return;
         const fldList = Array.isArray(gd.fld) ? gd.fld : [];
         const catList = Array.isArray(gd.cat) ? gd.cat : [];
         if (fldList.length === 0 && catList.length === 0) return;
 
+        const gameRoster = rosterByGameId?.get(String(g.id)) || null;
         const isHomeTop = isHomeTeam(gd.tn || g.team_first);
         const isHomeBot = isHomeTeam(gd.bn || g.team_second);
-        let homeTid = null;
-        const te = safeJsonParse(gd.te, []);
-        if (((isHomeTop && !isHomeBot) || (!isHomeTop && isHomeBot)) && Array.isArray(te) && te.length >= 2) {
-            homeTid = isHomeTop ? te[0].id : te[1].id;
+        let homeTid = gameRoster?.homeTid ?? null;
+        if (homeTid == null) {
+            const te = safeJsonParse(gd.te, []);
+            if (((isHomeTop && !isHomeBot) || (!isHomeTop && isHomeBot)) && Array.isArray(te) && te.length >= 2) {
+                homeTid = isHomeTop ? te[0].id : te[1].id;
+            }
         }
 
         const gamePl = safeJsonParse(gd.pl, []);
@@ -1678,6 +1805,17 @@ function buildFieldingStatsFromFilteredGames(filteredGames) {
             const byName = rawName ? playersByNormName.get(normalizePlayerNameKey(rawName)) : null;
             if (byName) return { id: byName.id, name: byName.name };
             return { id: pidNum, name: rawName || '不明' };
+        };
+
+        const isRosterEntryAllowed = (entry, pid) => {
+            const tidMatched = homeTid != null && entry?.tid != null && String(entry.tid) === String(homeTid);
+            if (homeTid != null && entry?.tid != null && !tidMatched) return false;
+            if (gameRoster && !tidMatched) {
+                if (gameRoster.allowedPids.has(String(pid))) return true;
+                const resolvedName = resolvePlayer(pid).name;
+                return Boolean(resolvedName && gameRoster.allowedNormNames.has(normalizePlayerNameKey(resolvedName)));
+            }
+            return true;
         };
 
         const perPlayer = new Map();
@@ -1703,9 +1841,9 @@ function buildFieldingStatsFromFilteredGames(filteredGames) {
 
         const catcherIdsInGame = new Set();
         fldList.forEach(f => {
-            if (homeTid != null && f.tid != null && String(f.tid) !== String(homeTid)) return;
             const pid = parseInt(f.pid, 10);
             if (isNaN(pid) || pid <= 0 || !Array.isArray(f.st)) return;
+            if (!isRosterEntryAllowed(f, pid)) return;
             const bucket = ensureBucket(pid);
             const posIdx = parseInt(f.st[0], 10);
             const posLabel = FLD_POS_NAMES[posIdx] || '';
@@ -1719,9 +1857,9 @@ function buildFieldingStatsFromFilteredGames(filteredGames) {
 
         if (catList.length > 0) {
             catList.forEach(c => {
-                if (homeTid != null && c.tid != null && String(c.tid) !== String(homeTid)) return;
                 const pid = parseInt(c.pid, 10);
                 if (isNaN(pid) || pid <= 0 || !Array.isArray(c.st)) return;
+                if (!isRosterEntryAllowed(c, pid)) return;
                 const bucket = ensureBucket(pid);
                 bucket.positions.add('キャッチャー');
                 bucket.pb += parseInt(c.st[0], 10) || 0;
