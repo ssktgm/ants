@@ -398,7 +398,7 @@ function setupDashboardUI() {
                 <div id="ranking-content-batter" class="bg-white p-4 rounded-lg shadow-md space-y-2">
                     <div class="text-[11px] text-gray-500 flex flex-wrap justify-between gap-2 pb-1">
                         <span id="ranking-mode-note">※規定打席＝対象試合数×2打席（規定到達者を上位、規定未満を薄グレー網掛けで下段に表示）</span>
-                        <span>※出塁率＝(安打＋四球＋死球)÷(打数＋四球＋死球＋犠飛) ／ 長打率＝塁打÷打数 ／ OPS＝出塁率＋長打率</span>
+                        <span>※出塁率＝(安打＋四球＋死球)÷(打数＋四球＋死球＋犠飛) ／ 長打率＝塁打÷打数 ／ OPS＝出塁率＋長打率 ／ 得点圏打率＝得点圏安打÷得点圏打数</span>
                     </div>
                     <div class="overflow-x-auto"><table class="w-full text-sm text-left border">
                         <thead class="bg-gray-100">
@@ -407,6 +407,7 @@ function setupDashboardUI() {
                                 <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" data-sort="pa" data-role="batter">打席<span></span></th>
                                 <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" data-sort="ab" data-role="batter">打数<span></span></th>
                                 <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" data-sort="avg" data-role="batter">打率<span></span></th>
+                                <th class="p-2 cursor-pointer hover:bg-gray-200 select-none whitespace-nowrap" data-sort="spAvg" data-role="batter">得点圏打率<span></span></th>
                                 <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" data-sort="ops" data-role="batter">OPS<span></span></th>
                                 <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" data-sort="obp" data-role="batter">出塁率<span></span></th>
                                 <th class="p-2 cursor-pointer hover:bg-gray-200 select-none" data-sort="slg" data-role="batter">長打率<span></span></th>
@@ -2142,7 +2143,7 @@ async function drawCharts(games, bStats, pStats) {
 
 function calcBatterStats(stats) {
     let pa=0, ab=0, h=0, tb=0, rbi=0, r=0, sb=0, bb=0, hbp=0, so=0, hr=0;
-    let doubles=0, triples=0, sf=0, sh=0;
+    let doubles=0, triples=0, sf=0, sh=0, spAb=0, spH=0;
     stats.forEach(s => {
         const curPa = s.plate_appearances || 0;
         const curAb = s.at_bats || 0;
@@ -2173,6 +2174,8 @@ function calcBatterStats(stats) {
         rbi += curRbi;
         r += curR;
         sb += curSb;
+        spAb += s.scoring_position_at_bats || 0;
+        spH += s.scoring_position_hits || 0;
 
         // 塁打（TB）の計算: 単打 = 安打 - 二塁打 - 三塁打 - 本塁打
         // 長打率 = 塁打数 / 打数 を正確に保つため、内訳（単打×1 + 二塁打×2 + 三塁打×3 + 本塁打×4）または total_bases を使用
@@ -2184,6 +2187,10 @@ function calcBatterStats(stats) {
 
     const avgRaw = ab > 0 ? h / ab : 0;
     const avg = Math.round(avgRaw * 1000) / 1000;
+    const spAvgRaw = spAb > 0 ? spH / spAb : 0;
+    const spAvgVal = spAb > 0 ? Math.round(spAvgRaw * 1000) / 1000 : 0;
+    const spAvg = spAb > 0 ? spAvgVal : -1;
+    const spAvgStr = spAb > 0 ? spAvgVal.toFixed(3).replace(/^0/, '') : '-';
     // 公認野球規則の出塁率: (安打 + 四球 + 死球) / (打数 + 四球 + 死球 + 犠飛)
     const obpDenom = ab + bb + hbp + sf;
     const obpRaw = obpDenom > 0 ? (h + bb + hbp) / obpDenom : (pa > 0 ? (h + bb + hbp) / pa : 0);
@@ -2199,6 +2206,7 @@ function calcBatterStats(stats) {
 
     return {
         pa, ab, h, doubles, triples, hr, tb, sf, sh, bb, hbp, rbi, r, sb, so, ob,
+        spAb, spH, spAvg, spAvgVal, spAvgStr,
         avg, obp, slg, ops, runRate,
         avgStr: avg.toFixed(3).replace(/^0/, ''),
         obpStr: obp.toFixed(3).replace(/^0/, ''),
@@ -3214,11 +3222,19 @@ function drawRankingTable(role) {
         if (role === 'batter' && isRankingRegulationEnabled && a.meetsRegulation !== b.meetsRegulation) {
             return a.meetsRegulation ? -1 : 1;
         }
+        if (role === 'batter' && state.key === 'spAvg') {
+            const hasSpA = (a.spAb || 0) > 0;
+            const hasSpB = (b.spAb || 0) > 0;
+            if (hasSpA !== hasSpB) return hasSpA ? -1 : 1;
+        }
         let valA = a[state.key];
         let valB = b[state.key];
         if (typeof valA === 'string') return state.order === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
         const cmp = state.order === 'asc' ? valA - valB : valB - valA;
         if (cmp !== 0) return cmp;
+        if (role === 'batter' && state.key === 'spAvg') {
+            return (b.spAb || 0) - (a.spAb || 0);
+        }
         if (role === 'fielder' && state.key === 'fpct') {
             return (b.chances || 0) - (a.chances || 0);
         }
@@ -3229,7 +3245,7 @@ function drawRankingTable(role) {
         const tbody = document.getElementById('ranking-batter-tbody');
         if (tbody) {
             if (data.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="15" class="p-4 text-center text-gray-500">該当する選手データがありません</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="16" class="p-4 text-center text-gray-500">該当する選手データがありません</td></tr>`;
             } else {
                 const hatchStyle = 'background-image: repeating-linear-gradient(135deg, #f3f4f6 0px, #f3f4f6 6px, #e5e7eb 6px, #e5e7eb 12px);';
                 let sawBelowReg = false;
@@ -3246,11 +3262,13 @@ function drawRankingTable(role) {
                         ? '<span class="ml-1 text-[10px] font-normal px-1 py-0.5 rounded bg-gray-300/80 text-gray-700">規定未満</span>'
                         : '';
                     const avgClass = isBelow ? 'font-bold text-gray-600' : 'font-bold text-red-600';
+                    const spAvgClass = isBelow ? 'font-bold text-gray-600' : 'font-bold text-amber-700';
                     const opsClass = isBelow ? 'font-bold text-gray-600' : 'text-purple-700 font-bold bg-purple-50';
                     const obpClass = isBelow ? 'text-gray-600' : 'text-blue-600';
                     const slgClass = isBelow ? 'text-gray-600' : 'text-teal-600';
+                    const spCellHtml = `<td class="p-2 whitespace-nowrap ${spAvgClass}" title="得点圏: ${r.spH}安打 / ${r.spAb}打数">${r.spAvgStr}${r.spAb > 0 ? `<span class="ml-1 text-[10px] font-normal text-gray-500">(${r.spH}/${r.spAb})</span>` : ''}</td>`;
 
-                    return `<tr class="${rowClass}" ${rowStyle}><td class="p-2 font-bold">${escapeHtml(r.name)}${badgeHtml}</td><td class="p-2">${r.pa}</td><td class="p-2">${r.ab}</td><td class="p-2 ${avgClass}">${r.avgStr}</td><td class="p-2 ${opsClass}">${r.opsStr}</td><td class="p-2 ${obpClass}">${r.obpStr}</td><td class="p-2 ${slgClass}">${r.slgStr}</td><td class="p-2">${r.h}</td><td class="p-2">${r.tb}</td><td class="p-2">${r.bb}</td><td class="p-2">${r.hbp}</td><td class="p-2">${r.rbi}</td><td class="p-2">${r.r}</td><td class="p-2">${r.sb}</td><td class="p-2">${r.hr}</td></tr>`;
+                    return `<tr class="${rowClass}" ${rowStyle}><td class="p-2 font-bold">${escapeHtml(r.name)}${badgeHtml}</td><td class="p-2">${r.pa}</td><td class="p-2">${r.ab}</td><td class="p-2 ${avgClass}">${r.avgStr}</td>${spCellHtml}<td class="p-2 ${opsClass}">${r.opsStr}</td><td class="p-2 ${obpClass}">${r.obpStr}</td><td class="p-2 ${slgClass}">${r.slgStr}</td><td class="p-2">${r.h}</td><td class="p-2">${r.tb}</td><td class="p-2">${r.bb}</td><td class="p-2">${r.hbp}</td><td class="p-2">${r.rbi}</td><td class="p-2">${r.r}</td><td class="p-2">${r.sb}</td><td class="p-2">${r.hr}</td></tr>`;
                 }).join('');
             }
         }
