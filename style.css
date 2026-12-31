@@ -1,10 +1,39 @@
 /* ==========================================
    ANTS_BB アプリケーション用カスタムスタイル
+   Tokens synced with DESIGN.md
    ========================================== */
+
+:root {
+  --ants-navy: #1E2B7A;
+  --ants-navy-dark: #16205E;
+  --ants-blue: #21349E;
+  --ants-navy-tint: #EEF1FA;
+  --ants-teal: #0A7A66;
+  --ants-teal-trim: #00A58B;
+  --ants-teal-tint: #E6F6F2;
+  --ants-red: #C41E24;
+  --ants-red-tint: #FEF2F2;
+  --ants-amber: #B45309;
+  --ants-amber-tint: #FFFBEB;
+  --ants-canvas: #F4F6FA;
+  --ants-surface: #FFFFFF;
+  --ants-surface-subtle: #EDF1F7;
+  --ants-border: #DCE3EE;
+  --ants-text: #111827;
+  --ants-text-secondary: #4B5565;
+  --ants-text-muted: #5C6678;
+  --ants-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans JP', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--ants-canvas);
+  color: var(--ants-text);
+}
 
 /* 全体のトランジションルール */
 .transition-all-custom {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 220ms var(--ants-ease), border-color 220ms var(--ants-ease), color 220ms var(--ants-ease), box-shadow 220ms var(--ants-ease), transform 220ms var(--ants-ease), opacity 220ms var(--ants-ease);
 }
 
 /* スワップ（手動入れ替え）の対象として選ばれたエレメントのネオンパルスアニメーション */
@@ -294,7 +323,7 @@
   cursor: grab;
   user-select: none;
   touch-action: manipulation;
-  transition: all 0.15s ease;
+  transition: background-color 160ms var(--ants-ease), border-color 160ms var(--ants-ease), color 160ms var(--ants-ease), box-shadow 160ms var(--ants-ease), opacity 160ms var(--ants-ease);
 }
 
 .sim-player-badge:hover {
@@ -359,7 +388,7 @@
   color: #4b5563;
   background-color: #f3f4f6;
   border: 1px solid transparent;
-  transition: all 0.15s;
+  transition: background-color 160ms var(--ants-ease), border-color 160ms var(--ants-ease), color 160ms var(--ants-ease), box-shadow 160ms var(--ants-ease);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -397,7 +426,7 @@
   align-items: center;
   justify-content: space-between;
   box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  transition: all 0.2s;
+  transition: border-color 160ms var(--ants-ease), background-color 160ms var(--ants-ease), box-shadow 160ms var(--ants-ease);
 }
 
 .sub-rule-card:hover {
@@ -539,6 +568,7 @@ input:disabled + .sim-slider {
 .dash-table th,
 .dash-table td {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .dash-sticky-col {
@@ -550,4 +580,133 @@ input:disabled + .sim-slider {
 
 thead .dash-sticky-col {
   z-index: 20;
+}
+
+/* ==========================================
+   Arinko Ants デザインシステム共通コンポーネント
+   ========================================== */
+.ants-header {
+  background-color: var(--ants-navy);
+  color: #ffffff;
+  border-bottom: 2px solid var(--ants-teal-trim);
+}
+
+.ants-header-btn {
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  transition: background-color 160ms var(--ants-ease), border-color 160ms var(--ants-ease), color 160ms var(--ants-ease);
+}
+
+.ants-header-btn:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.ants-header-btn-ghost {
+  background-color: rgba(15, 23, 42, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  transition: background-color 160ms var(--ants-ease), border-color 160ms var(--ants-ease), color 160ms var(--ants-ease);
+}
+
+.ants-header-btn-ghost:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.ants-btn-primary {
+  background-color: var(--ants-navy);
+  color: #ffffff;
+  transition: background-color 160ms var(--ants-ease), box-shadow 160ms var(--ants-ease), transform 160ms var(--ants-ease);
+}
+
+.ants-btn-primary:hover {
+  background-color: var(--ants-navy-dark);
+}
+
+.ants-btn-primary:focus-visible {
+  outline: 2px solid var(--ants-blue);
+  outline-offset: 2px;
+}
+
+.ants-auth-card {
+  background-color: var(--ants-surface);
+  border: 1px solid var(--ants-border);
+  border-radius: 16px;
+  box-shadow: 0 10px 25px -12px rgba(30, 43, 122, 0.18);
+  overflow: hidden;
+}
+
+.ants-brand-stripe {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--ants-navy) 0%, var(--ants-blue) 55%, var(--ants-teal-trim) 100%);
+}
+
+.ants-menu-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+  background-color: var(--ants-surface);
+  border: 1px solid var(--ants-border);
+  border-left: 3px solid var(--ants-navy);
+  border-radius: 12px;
+  text-align: left;
+  color: var(--ants-text);
+  cursor: pointer;
+  transition: border-color 160ms var(--ants-ease), background-color 160ms var(--ants-ease), box-shadow 160ms var(--ants-ease), transform 160ms var(--ants-ease);
+}
+
+.ants-menu-card:hover {
+  border-color: #c3cfe2;
+  border-left-color: var(--ants-teal-trim);
+  background-color: #fafbfe;
+  box-shadow: 0 6px 16px -8px rgba(30, 43, 122, 0.22);
+  transform: translateY(-1px);
+}
+
+.ants-menu-card:focus-visible {
+  outline: 2px solid var(--ants-blue);
+  outline-offset: 2px;
+}
+
+.ants-menu-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: var(--ants-navy-tint);
+  color: var(--ants-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.ants-menu-card--admin {
+  border-left-color: var(--ants-text-secondary);
+}
+
+.ants-menu-card--admin .ants-menu-card-icon {
+  background-color: var(--ants-surface-subtle);
+  color: var(--ants-text-secondary);
+}
+
+.ants-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

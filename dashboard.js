@@ -132,87 +132,90 @@ function setupDashboardUI() {
     if (!container) {
         container = document.createElement('div');
         container.id = 'dashboard-view';
-        container.className = 'hidden min-h-screen bg-gray-50 pb-8';
+        container.className = 'hidden min-h-screen bg-[#F4F6FA] pb-8';
         const isDesktopInit = typeof window !== 'undefined' && window.innerWidth >= 640;
         container.innerHTML = `
-            <header class="bg-slate-800 text-white px-3 sm:px-6 h-[48px] sm:h-[52px] flex justify-between items-center sticky top-0 z-40 shadow-md">
-                <h2 class="text-base sm:text-xl font-bold truncate">成績ダッシュボード</h2>
-                <button id="btn-back-to-menu-dash" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-colors">&lt; メニュー</button>
+            <header class="ants-header px-3 sm:px-6 h-[52px] sm:h-[56px] flex justify-between items-center gap-2 sticky top-0 z-40 shadow-md">
+                <div class="flex items-center gap-2 min-w-0">
+                    <img src="./logo.jpg" alt="Arinko Ants" class="w-7 h-7 sm:w-8 sm:h-8 object-contain rounded-full border border-white/25 bg-white shrink-0">
+                    <h2 class="text-base sm:text-xl font-bold truncate">成績ダッシュボード</h2>
+                </div>
+                <button id="btn-back-to-menu-dash" class="ants-header-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0">&lt; メニュー</button>
             </header>
 
-            <div class="sticky top-[48px] sm:top-[52px] z-30 bg-white border-b shadow-sm">
+            <div class="sticky top-[52px] sm:top-[56px] z-30 bg-white border-b border-[#DCE3EE] shadow-sm">
                 <div id="dashboard-tabs" class="max-w-6xl mx-auto px-2 sm:px-4 flex overflow-x-auto no-scrollbar gap-1">
-                    <button data-tab="team-summary" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-blue-600 border-b-2 border-blue-600 whitespace-nowrap shrink-0 transition-colors">チーム</button>
-                    <button data-tab="personal-summary" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-700 whitespace-nowrap shrink-0 transition-colors">個人</button>
-                    <button data-tab="ranking" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-700 whitespace-nowrap shrink-0 transition-colors">ランキング</button>
-                    <button data-tab="comparison" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-700 whitespace-nowrap shrink-0 transition-colors">選手比較</button>
-                    <button data-tab="detail-analysis" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-700 whitespace-nowrap shrink-0 transition-colors">詳細分析</button>
-                    <button data-tab="settings" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-700 whitespace-nowrap shrink-0 transition-colors">設定</button>
-                    <button data-tab="import-data" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-gray-500 border-b-2 border-transparent hover:text-gray-700 whitespace-nowrap shrink-0 transition-colors">データ管理</button>
+                    <button data-tab="team-summary" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-[#1E2B7A] border-b-2 border-[#1E2B7A] whitespace-nowrap shrink-0 transition-colors">チーム</button>
+                    <button data-tab="personal-summary" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-[#5C6678] border-b-2 border-transparent hover:text-[#111827] whitespace-nowrap shrink-0 transition-colors">個人</button>
+                    <button data-tab="ranking" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-[#5C6678] border-b-2 border-transparent hover:text-[#111827] whitespace-nowrap shrink-0 transition-colors">ランキング</button>
+                    <button data-tab="comparison" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-[#5C6678] border-b-2 border-transparent hover:text-[#111827] whitespace-nowrap shrink-0 transition-colors">選手比較</button>
+                    <button data-tab="detail-analysis" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-[#5C6678] border-b-2 border-transparent hover:text-[#111827] whitespace-nowrap shrink-0 transition-colors">詳細分析</button>
+                    <button data-tab="settings" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-[#5C6678] border-b-2 border-transparent hover:text-[#111827] whitespace-nowrap shrink-0 transition-colors">設定</button>
+                    <button data-tab="import-data" class="px-3 py-2.5 text-xs sm:text-sm min-h-[42px] font-bold text-[#5C6678] border-b-2 border-transparent hover:text-[#111827] whitespace-nowrap shrink-0 transition-colors">データ管理</button>
                 </div>
             </div>
 
             <div class="max-w-6xl mx-auto px-2.5 sm:px-4 pt-3 sm:pt-5 space-y-4">
                 <!-- 共通絞り込みフィルタ -->
-                <div id="dashboard-common-filter" class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-gray-100 text-sm">
+                <div id="dashboard-common-filter" class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE] text-sm">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <div class="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
-                            <span class="font-bold text-gray-800 text-xs sm:text-sm whitespace-nowrap">🔍 絞り込み</span>
-                            <span id="db-filter-match-count" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">0試合</span>
+                            <span class="font-bold text-[#111827] text-xs sm:text-sm whitespace-nowrap">絞り込み</span>
+                            <span id="db-filter-match-count" class="ants-tabular text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EEF1FA] text-[#1E2B7A] border border-[#C7D2FE] whitespace-nowrap">0試合</span>
                             <div id="db-filter-active-chips" class="hidden flex items-center gap-1 flex-wrap"></div>
                         </div>
-                        <span class="text-[11px] text-gray-400 font-medium hidden md:inline">変更すると即時反映されます</span>
-                        <button type="button" id="btn-toggle-db-filter" aria-expanded="false" class="md:hidden px-2.5 py-1.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 whitespace-nowrap shrink-0 min-h-[34px]">条件 ▼</button>
+                        <span class="text-xs text-[#5C6678] font-medium hidden md:inline">変更すると即時反映されます</span>
+                        <button type="button" id="btn-toggle-db-filter" aria-expanded="false" class="md:hidden px-2.5 py-1.5 rounded-lg border border-[#DCE3EE] bg-[#EDF1F7] hover:bg-[#DCE3EE] text-xs font-bold text-[#111827] whitespace-nowrap shrink-0 min-h-[34px] transition-colors">条件 ▼</button>
                     </div>
 
-                    <div id="db-filter-body" class="hidden md:block pt-3 mt-2.5 border-t border-gray-100 space-y-3">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                            <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
-                                <label class="block text-xs font-bold text-gray-600 mb-1">📅 期間</label>
+                    <div id="db-filter-body" class="hidden md:block pt-3 mt-2.5 border-t border-[#DCE3EE] space-y-3">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-[#4B5565] mb-1">期間</label>
                                 <div class="grid grid-cols-2 gap-1.5">
-                                    <input type="date" id="db-filter-date-from" class="border border-gray-300 p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none">
-                                    <input type="date" id="db-filter-date-to" class="border border-gray-300 p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none">
+                                    <input type="date" id="db-filter-date-from" class="border border-[#DCE3EE] p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white text-[#111827] focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] transition-colors outline-none">
+                                    <input type="date" id="db-filter-date-to" class="border border-[#DCE3EE] p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white text-[#111827] focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] transition-colors outline-none">
                                 </div>
                             </div>
-                            <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
-                                <label class="block text-xs font-bold text-gray-600 mb-1">🏠 対象チーム (正規表現)</label>
-                                <input type="text" id="db-filter-home-team-regex" class="border border-gray-300 p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none" placeholder="例: ありんこアントス@A軍">
-                                <div id="db-filter-home-team-regex-error" class="hidden text-[10px] text-red-600 font-bold mt-1"></div>
-                                <div id="db-filter-home-team-regex-matched" class="text-[10px] text-gray-500 mt-1 truncate"></div>
+                            <div>
+                                <label class="block text-xs font-bold text-[#4B5565] mb-1">対象チーム (正規表現)</label>
+                                <input type="text" id="db-filter-home-team-regex" class="border border-[#DCE3EE] p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white text-[#111827] focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] transition-colors outline-none" placeholder="例: ありんこアントス@A軍">
+                                <div id="db-filter-home-team-regex-error" class="hidden text-[11px] text-[#C41E24] font-bold mt-1"></div>
+                                <div id="db-filter-home-team-regex-matched" class="text-[11px] text-[#5C6678] mt-1 truncate"></div>
                             </div>
-                            <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
-                                <label class="block text-xs font-bold text-gray-600 mb-1">⚔️ 相手チーム (正規表現可)</label>
-                                <input type="text" id="db-filter-team-regex" class="border border-gray-300 p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none" placeholder="例: イーグルス|シャークス">
+                            <div>
+                                <label class="block text-xs font-bold text-[#4B5565] mb-1">相手チーム (正規表現可)</label>
+                                <input type="text" id="db-filter-team-regex" class="border border-[#DCE3EE] p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white text-[#111827] focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] transition-colors outline-none" placeholder="例: イーグルス|シャークス">
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 items-end">
-                            <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100 col-span-2 md:col-span-1">
-                                <label class="block text-xs font-bold text-gray-600 mb-1">🏆 大会・カテゴリ</label>
-                                <input type="text" id="db-filter-category" class="border border-gray-300 p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none" placeholder="例: 練習試合, 東部近隣大会">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+                            <div class="col-span-2 md:col-span-1">
+                                <label class="block text-xs font-bold text-[#4B5565] mb-1">大会・カテゴリ</label>
+                                <input type="text" id="db-filter-category" class="border border-[#DCE3EE] p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs bg-white text-[#111827] focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] transition-colors outline-none" placeholder="例: 練習試合, 東部近隣大会">
                             </div>
-                            <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
-                                <label class="block text-xs font-bold text-gray-600 mb-1">📊 勝敗</label>
-                                <select id="db-filter-outcome" class="border border-gray-300 p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs font-bold text-gray-800 bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none cursor-pointer">
+                            <div>
+                                <label class="block text-xs font-bold text-[#4B5565] mb-1">勝敗</label>
+                                <select id="db-filter-outcome" class="border border-[#DCE3EE] p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs font-bold text-[#111827] bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] transition-colors outline-none cursor-pointer">
                                     <option value="all">すべて</option>
                                     <option value="win">⭕ 勝ち</option>
                                     <option value="loss">❌ 負け</option>
                                     <option value="draw">🔺 引分</option>
                                 </select>
                             </div>
-                            <div class="bg-gray-50/70 p-2.5 rounded-lg border border-gray-100">
-                                <label class="block text-xs font-bold text-gray-600 mb-1">⚡ 先制点</label>
-                                <select id="db-filter-first-score" class="border border-gray-300 p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs font-bold text-gray-800 bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none cursor-pointer">
+                            <div>
+                                <label class="block text-xs font-bold text-[#4B5565] mb-1">先制点</label>
+                                <select id="db-filter-first-score" class="border border-[#DCE3EE] p-2 sm:p-1.5 rounded-md w-full text-base sm:text-xs font-bold text-[#111827] bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] transition-colors outline-none cursor-pointer">
                                     <option value="all">すべて</option>
                                     <option value="scored">⚡ 先制あり</option>
                                     <option value="conceded">🛡️ 先制され</option>
                                 </select>
                             </div>
                             <div class="flex items-center gap-2 col-span-2 md:col-span-1">
-                                <button id="btn-apply-dashboard-filter" class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm hover:shadow transition-all duration-200 cursor-pointer flex items-center justify-center min-h-[40px] sm:min-h-0">
+                                <button id="btn-apply-dashboard-filter" class="flex-1 ants-btn-primary text-xs font-bold py-2 px-3 rounded-lg shadow-sm cursor-pointer flex items-center justify-center min-h-[40px] sm:min-h-0">
                                     <span>適用</span>
                                 </button>
-                                <button id="btn-clear-dashboard-filter" class="bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-semibold py-2 px-3 rounded-lg border border-gray-200 transition-all duration-200 cursor-pointer whitespace-nowrap min-h-[40px] sm:min-h-0">
+                                <button id="btn-clear-dashboard-filter" class="bg-[#EDF1F7] hover:bg-[#DCE3EE] text-[#4B5565] text-xs font-semibold py-2 px-3 rounded-lg border border-[#DCE3EE] transition-colors cursor-pointer whitespace-nowrap min-h-[40px] sm:min-h-0">
                                     リセット
                                 </button>
                             </div>
@@ -223,40 +226,40 @@ function setupDashboardUI() {
                 <div id="tab-content-team-summary">
                     <div class="space-y-4 sm:space-y-6">
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
-                            <div class="bg-white p-3 sm:p-4 rounded-lg shadow-md text-center">
-                                <div class="text-gray-500 font-bold text-xs mb-1">試合数</div>
-                                <div class="text-2xl sm:text-3xl font-black text-gray-800" id="summary-games">0</div>
+                            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE] text-center">
+                                <div class="text-[#5C6678] font-bold text-xs mb-1">試合数</div>
+                                <div class="text-2xl sm:text-3xl font-black text-[#111827] ants-tabular" id="summary-games">0</div>
                             </div>
-                            <div class="bg-white p-3 sm:p-4 rounded-lg shadow-md text-center">
-                                <div class="text-gray-500 font-bold text-xs mb-1">打率</div>
-                                <div class="text-2xl sm:text-3xl font-black text-blue-600" id="summary-avg">.000</div>
+                            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE] text-center">
+                                <div class="text-[#5C6678] font-bold text-xs mb-1">打率</div>
+                                <div class="text-2xl sm:text-3xl font-black text-[#1E2B7A] ants-tabular" id="summary-avg">.000</div>
                             </div>
-                            <div class="bg-white p-3 sm:p-4 rounded-lg shadow-md text-center">
-                                <div class="text-gray-500 font-bold text-xs mb-1">得点</div>
-                                <div class="text-2xl sm:text-3xl font-black text-green-600" id="summary-runs">0</div>
+                            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE] text-center">
+                                <div class="text-[#5C6678] font-bold text-xs mb-1">得点</div>
+                                <div class="text-2xl sm:text-3xl font-black text-[#0A7A66] ants-tabular" id="summary-runs">0</div>
                             </div>
-                            <div class="bg-white p-3 sm:p-4 rounded-lg shadow-md text-center">
-                                <div class="text-gray-500 font-bold text-xs mb-1">防御率</div>
-                                <div class="text-2xl sm:text-3xl font-black text-red-600" id="summary-era">0.00</div>
+                            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE] text-center">
+                                <div class="text-[#5C6678] font-bold text-xs mb-1">防御率</div>
+                                <div class="text-2xl sm:text-3xl font-black text-[#C41E24] ants-tabular" id="summary-era">0.00</div>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                            <div class="bg-white p-3 sm:p-4 rounded-lg shadow-md">
-                                <h4 class="font-bold text-gray-700 mb-3 text-sm text-center border-b pb-2">月別 打撃推移</h4>
+                            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE]">
+                                <h4 class="font-bold text-[#111827] mb-3 text-sm text-center border-b border-[#DCE3EE] pb-2">月別 打撃推移</h4>
                                 <div class="h-60 sm:h-72 relative">
                                     <canvas id="chart-batting-monthly"></canvas>
                                 </div>
                             </div>
-                            <div class="bg-white p-3 sm:p-4 rounded-lg shadow-md">
-                                <h4 class="font-bold text-gray-700 mb-3 text-sm text-center border-b pb-2">月別 投手推移</h4>
+                            <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE]">
+                                <h4 class="font-bold text-[#111827] mb-3 text-sm text-center border-b border-[#DCE3EE] pb-2">月別 投手推移</h4>
                                 <div class="h-64 sm:h-72 relative">
                                     <canvas id="chart-pitching-monthly"></canvas>
                                 </div>
                             </div>
                         </div>
-                        <div class="bg-white p-3 sm:p-4 rounded-lg shadow-md">
-                            <h4 class="font-bold text-gray-700 mb-2 text-sm text-center border-b pb-2">試合別 得失点・累積勝率</h4>
+                        <div class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-[#DCE3EE]">
+                            <h4 class="font-bold text-[#111827] mb-2 text-sm text-center border-b border-[#DCE3EE] pb-2">試合別 得失点・累積勝率</h4>
                             <div class="sm:hidden text-[10px] text-gray-400 text-right mb-1">← 試合が多い場合は横スクロール →</div>
                             <div class="overflow-x-auto pb-1">
                                 <div id="chart-games-wl-wrap" class="h-64 sm:h-72 relative min-w-full">
@@ -399,14 +402,14 @@ function setupDashboardUI() {
             <div id="tab-content-ranking" class="hidden space-y-3 sm:space-y-4">
                 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5">
                     <div class="grid grid-cols-3 sm:inline-flex border border-gray-300 rounded-lg overflow-hidden bg-white shadow-sm w-full sm:w-auto">
-                        <button type="button" data-ranking-tab="batter" class="px-4 py-2 text-xs sm:text-sm font-bold bg-blue-600 text-white whitespace-nowrap transition-colors min-h-[40px] sm:min-h-0">打撃</button>
+                        <button type="button" data-ranking-tab="batter" class="px-4 py-2 text-xs sm:text-sm font-bold bg-[#1E2B7A] text-white whitespace-nowrap transition-colors min-h-[40px] sm:min-h-0">打撃</button>
                         <button type="button" data-ranking-tab="pitcher" class="px-4 py-2 text-xs sm:text-sm font-bold bg-white text-gray-700 hover:bg-gray-50 whitespace-nowrap transition-colors min-h-[40px] sm:min-h-0 border-l border-gray-200">投手</button>
                         <button type="button" data-ranking-tab="fielder" class="px-4 py-2 text-xs sm:text-sm font-bold bg-white text-gray-700 hover:bg-gray-50 whitespace-nowrap transition-colors min-h-[40px] sm:min-h-0 border-l border-gray-200">守備</button>
                     </div>
-                    <div id="ranking-regulation-bar" class="flex flex-wrap items-center justify-between sm:justify-end gap-2 text-xs bg-blue-50/80 border border-blue-200 px-3 py-2 rounded-lg">
-                        <span id="ranking-summary-info" class="font-bold text-blue-900">対象: 0試合 / 規定: 0打席 (×2)</span>
-                        <label class="flex items-center space-x-1.5 cursor-pointer font-bold text-blue-800 bg-white px-2.5 py-1 rounded border border-blue-200 shadow-xs select-none" title="ON: 規定打席到達者を上位・規定未満を下段に薄グレー網掛けで表示 / OFF: 全選手を順位付け">
-                            <input type="checkbox" id="ranking-regulation-cb" checked class="rounded text-blue-600 focus:ring-blue-500">
+                    <div id="ranking-regulation-bar" class="flex flex-wrap items-center justify-between sm:justify-end gap-2 text-xs bg-[#EEF1FA] border border-[#C7D2FE] px-3 py-2 rounded-lg">
+                        <span id="ranking-summary-info" class="font-bold text-[#1E2B7A] ants-tabular">対象: 0試合 / 規定: 0打席 (×2)</span>
+                        <label class="flex items-center space-x-1.5 cursor-pointer font-bold text-[#1E2B7A] bg-white px-2.5 py-1 rounded border border-[#C7D2FE] shadow-sm select-none" title="ON: 規定打席到達者を上位・規定未満を下段に薄グレー網掛けで表示 / OFF: 全選手を順位付け">
+                            <input type="checkbox" id="ranking-regulation-cb" checked class="rounded text-[#1E2B7A] focus:ring-[#21349E]">
                             <span>規定打席を考慮</span>
                         </label>
                     </div>
@@ -603,7 +606,7 @@ function setupDashboardUI() {
                                 </div>
                             </div>
                             <div id="settings-db-sync-status" class="text-xs font-bold mt-3 mb-2 text-gray-500"></div>
-                            <button id="btn-save-default-date" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-bold shadow-sm text-sm w-full sm:w-auto min-h-[42px] sm:min-h-0">設定を保存</button>
+                            <button id="btn-save-default-date" class="ants-btn-primary px-4 py-2 rounded-md font-bold shadow-sm text-sm w-full sm:w-auto min-h-[42px] sm:min-h-0">設定を保存</button>
                         </div>
                         <div class="border-t pt-4">
                             <label class="block text-sm font-bold text-gray-700 mb-2">規定打席係数</label>
@@ -635,7 +638,7 @@ function setupDashboardUI() {
                             <label class="block text-sm font-bold text-gray-700 mb-1">CSVファイルを選択</label>
                             <input type="file" id="csv-import-file" accept=".csv" class="w-full border p-1.5 rounded-md text-xs sm:text-sm bg-white">
                         </div>
-                        <button id="btn-exec-csv-import" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 sm:py-2 rounded-md shadow font-bold text-sm mt-1 w-full sm:w-auto disabled:bg-gray-400">
+                        <button id="btn-exec-csv-import" class="ants-btn-primary px-6 py-2.5 sm:py-2 rounded-md shadow font-bold text-sm mt-1 w-full sm:w-auto disabled:bg-gray-400">
                             インポート実行
                         </button>
                     </div>
@@ -673,7 +676,7 @@ function setupDashboardUI() {
                                 <button id="btn-extract-game-transcript" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2.5 sm:py-2 rounded-md shadow font-bold text-xs">
                                     📝 文字起こし(.txt)
                                 </button>
-                                <button id="btn-preview-backup-detail" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2.5 sm:py-2 rounded-md shadow font-bold text-xs">
+                                <button id="btn-preview-backup-detail" class="ants-btn-primary px-3 py-2.5 sm:py-2 rounded-md shadow font-bold text-xs">
                                     👁️ 詳細を見る
                                 </button>
                             </div>
@@ -747,7 +750,7 @@ function setupDashboardUI() {
                             <summary class="cursor-pointer font-bold text-gray-700 select-none">📂 ローカルファイルを一時読み込み（任意）</summary>
                             <div class="mt-2 flex flex-col sm:flex-row gap-2 sm:items-center">
                                 <input type="file" id="detail-analysis-file" accept=".txt,.json" class="w-full sm:flex-1 text-xs border p-1 rounded bg-white">
-                                <button id="btn-load-detail-data" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 sm:py-1.5 rounded font-bold text-xs min-h-[38px] sm:min-h-0 whitespace-nowrap">一時プレビュー</button>
+                                <button id="btn-load-detail-data" class="ants-btn-primary px-3 py-2 sm:py-1.5 rounded font-bold text-xs min-h-[38px] sm:min-h-0 whitespace-nowrap">一時プレビュー</button>
                             </div>
                         </details>
                     </div>
@@ -797,13 +800,13 @@ function setupDashboardUI() {
                                 <div class="overflow-x-auto text-xs">
                                     <table class="w-full text-left">
                                         <tbody>
-                                            <tr class="border-b"><td class="py-1">安打(H)</td><td class="py-1 text-right font-bold text-green-600" id="stat-p-hits">0</td></tr>
-                                            <tr class="border-b"><td class="py-1">三振(SO)</td><td class="py-1 text-right font-bold text-red-500" id="stat-p-strikeouts">0</td></tr>
-                                            <tr class="border-b"><td class="py-1">ゴロアウト</td><td class="py-1 text-right" id="stat-p-groundouts">0</td></tr>
-                                            <tr class="border-b"><td class="py-1">フライアウト</td><td class="py-1 text-right" id="stat-p-flyouts">0</td></tr>
-                                            <tr class="border-b"><td class="py-1">四死球(BB/HBP)</td><td class="py-1 text-right text-blue-600" id="stat-p-walks">0</td></tr>
-                                            <tr class="border-b"><td class="py-1">その他</td><td class="py-1 text-right" id="stat-p-others">0</td></tr>
-                                            <tr class="font-bold bg-gray-50"><td class="py-1.5 pl-1">打率</td><td class="py-1.5 pr-1 text-right text-blue-700" id="stat-p-avg">.000</td></tr>
+                                            <tr class="border-b"><td class="py-1">安打(H)</td><td class="py-1 text-right font-bold text-[#0A7A66] ants-tabular" id="stat-p-hits">0</td></tr>
+                                            <tr class="border-b"><td class="py-1">三振(SO)</td><td class="py-1 text-right font-bold text-[#C41E24] ants-tabular" id="stat-p-strikeouts">0</td></tr>
+                                            <tr class="border-b"><td class="py-1">ゴロアウト</td><td class="py-1 text-right ants-tabular" id="stat-p-groundouts">0</td></tr>
+                                            <tr class="border-b"><td class="py-1">フライアウト</td><td class="py-1 text-right ants-tabular" id="stat-p-flyouts">0</td></tr>
+                                            <tr class="border-b"><td class="py-1">四死球(BB/HBP)</td><td class="py-1 text-right text-[#1E2B7A] ants-tabular" id="stat-p-walks">0</td></tr>
+                                            <tr class="border-b"><td class="py-1">その他</td><td class="py-1 text-right ants-tabular" id="stat-p-others">0</td></tr>
+                                            <tr class="font-bold bg-[#F4F6FA]"><td class="py-1.5 pl-1">打率</td><td class="py-1.5 pr-1 text-right text-[#1E2B7A] ants-tabular" id="stat-p-avg">.000</td></tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -823,19 +826,19 @@ function setupDashboardUI() {
                             <h4 class="font-black text-gray-800 text-sm border-b pb-2 mb-3">🔥 得点圏・走塁</h4>
                             <div class="space-y-4 text-sm flex-grow flex flex-col justify-around">
                                 <div class="grid grid-cols-2 gap-3">
-                                    <div class="bg-red-50 p-3 rounded-lg border border-red-100 text-center">
-                                        <div class="text-xs text-red-700 font-bold mb-1">得点圏安打率</div>
-                                        <div class="text-xl sm:text-2xl font-black text-red-600" id="stat-p-chance-avg">.000</div>
-                                        <div class="text-[10px] text-red-500 mt-1" id="stat-p-chance-detail">0打席 0安打</div>
+                                    <div class="bg-[#FEF2F2] p-3 rounded-lg border border-[#FECACA] text-center">
+                                        <div class="text-xs text-[#C41E24] font-bold mb-1">得点圏安打率</div>
+                                        <div class="text-xl sm:text-2xl font-black text-[#C41E24] ants-tabular" id="stat-p-chance-avg">.000</div>
+                                        <div class="text-[10px] text-[#991B1B] mt-1 ants-tabular" id="stat-p-chance-detail">0打席 0安打</div>
                                     </div>
-                                    <div class="bg-green-50 p-3 rounded-lg border border-green-100 text-center">
-                                        <div class="text-xs text-green-700 font-bold mb-1">盗塁成功率</div>
-                                        <div class="text-xl sm:text-2xl font-black text-green-600" id="stat-p-steal-rate">0.0%</div>
-                                        <div class="text-[10px] text-green-500 mt-1" id="stat-p-steal-detail">成功0 / 企図0</div>
+                                    <div class="bg-[#E6F6F2] p-3 rounded-lg border border-[#A7F3D0] text-center">
+                                        <div class="text-xs text-[#0A7A66] font-bold mb-1">盗塁成功率</div>
+                                        <div class="text-xl sm:text-2xl font-black text-[#0A7A66] ants-tabular" id="stat-p-steal-rate">0.0%</div>
+                                        <div class="text-[10px] text-[#065F46] mt-1 ants-tabular" id="stat-p-steal-detail">成功0 / 企図0</div>
                                     </div>
                                 </div>
-                                <div class="bg-gray-50 p-2.5 rounded-lg border text-xs space-y-1 text-gray-700">
-                                    <div>・<strong>総打点 (RBI):</strong> <span class="font-bold text-gray-900" id="stat-p-rbi">0</span> 点</div>
+                                <div class="bg-[#F4F6FA] p-2.5 rounded-lg border border-[#DCE3EE] text-xs space-y-1 text-gray-700">
+                                    <div>・<strong>総打点 (RBI):</strong> <span class="font-bold text-[#111827] ants-tabular" id="stat-p-rbi">0</span> 点</div>
                                     <div>・走者2塁以上のシチュエーションを集計</div>
                                 </div>
                             </div>
@@ -845,9 +848,9 @@ function setupDashboardUI() {
                         <div class="bg-white p-3.5 sm:p-4 rounded-lg shadow border">
                             <h4 class="font-black text-gray-800 text-sm border-b pb-2 mb-3">🛡️ エラー内訳</h4>
                             <div class="space-y-3 text-sm">
-                                <div class="bg-yellow-50 p-3 rounded-lg border border-yellow-100 text-center">
-                                    <div class="text-xs text-yellow-700 font-bold mb-1">期間内総エラー数</div>
-                                    <div class="text-xl sm:text-2xl font-black text-yellow-600" id="stat-p-errors-count">0 件</div>
+                                <div class="bg-[#FFFBEB] p-3 rounded-lg border border-[#FDE68A] text-center">
+                                    <div class="text-xs text-[#B45309] font-bold mb-1">期間内総エラー数</div>
+                                    <div class="text-xl sm:text-2xl font-black text-[#B45309] ants-tabular" id="stat-p-errors-count">0 件</div>
                                 </div>
                                 <div class="overflow-y-auto max-h-28 text-xs border rounded bg-gray-50 p-2 space-y-1 text-gray-700" id="stat-p-errors-detail">
                                     <!-- エラーのあったポジションやイニングが表示される -->
@@ -970,13 +973,13 @@ function setupDashboardUI() {
                 activeRankingRole = role;
 
                 document.querySelectorAll('button[data-ranking-tab]').forEach(b => {
-                    b.classList.remove('bg-blue-600', 'text-white');
+                    b.classList.remove('bg-[#1E2B7A]', 'text-white');
                     b.classList.add('bg-white', 'text-gray-700', 'hover:bg-gray-50');
                 });
                 ['batter', 'pitcher', 'fielder'].forEach(t => document.getElementById(`ranking-content-${t}`)?.classList.add('hidden'));
 
                 target.classList.remove('bg-white', 'text-gray-700', 'hover:bg-gray-50');
-                target.classList.add('bg-blue-600', 'text-white');
+                target.classList.add('bg-[#1E2B7A]', 'text-white');
                 document.getElementById(`ranking-content-${role}`)?.classList.remove('hidden');
 
                 document.getElementById('ranking-regulation-bar')?.classList.toggle('hidden', role !== 'batter');
@@ -1143,8 +1146,8 @@ function setupDashboardUI() {
 function switchDashboardTab(tabName) {
     const filterVisibleTabs = new Set(['team-summary', 'personal-summary', 'ranking', 'comparison', 'detail-analysis']);
     document.querySelectorAll('#dashboard-tabs button').forEach(b => {
-        b.classList.remove('text-blue-600', 'border-blue-600');
-        b.classList.add('text-gray-500', 'border-transparent');
+        b.classList.remove('text-[#1E2B7A]', 'border-[#1E2B7A]');
+        b.classList.add('text-[#5C6678]', 'border-transparent');
     });
     ['team-summary', 'personal-summary', 'ranking', 'comparison', 'settings', 'import-data', 'detail-analysis'].forEach(t => {
         document.getElementById(`tab-content-${t}`)?.classList.add('hidden');
@@ -1152,8 +1155,8 @@ function switchDashboardTab(tabName) {
 
     const activeBtn = document.querySelector(`#dashboard-tabs button[data-tab="${tabName}"]`);
     if (activeBtn) {
-        activeBtn.classList.remove('text-gray-500', 'border-transparent');
-        activeBtn.classList.add('text-blue-600', 'border-blue-600');
+        activeBtn.classList.remove('text-[#5C6678]', 'border-transparent');
+        activeBtn.classList.add('text-[#1E2B7A]', 'border-[#1E2B7A]');
     }
     document.getElementById(`tab-content-${tabName}`)?.classList.remove('hidden');
 
@@ -2167,8 +2170,8 @@ async function drawCharts(games, bStats, pStats) {
         data: {
             labels,
             datasets: [
-                { label: '月間得点', type: 'bar', data: monthlyRuns, backgroundColor: 'rgba(75, 192, 192, 0.6)', yAxisID: 'y' },
-                { label: '累積打率', type: 'line', data: cumAvgs, borderColor: 'rgba(255, 99, 132, 1)', yAxisID: 'y1' }
+                { label: '月間得点', type: 'bar', data: monthlyRuns, backgroundColor: 'rgba(0, 165, 139, 0.75)', yAxisID: 'y' },
+                { label: '累積打率', type: 'line', data: cumAvgs, borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', yAxisID: 'y1' }
             ]
         },
         options: {
@@ -2188,12 +2191,12 @@ async function drawCharts(games, bStats, pStats) {
         data: {
             labels,
             datasets: [
-                { label: '奪三振', data: monthlySOs, backgroundColor: 'rgba(54, 162, 235, 0.6)' },
-                { label: '被安打', data: monthlyHitsAllowed, backgroundColor: 'rgba(255, 159, 64, 0.6)' },
-                { label: '与四死球', data: monthlyWalksAllowed, backgroundColor: 'rgba(255, 205, 86, 0.6)' },
-                { label: 'S率(%)', type: 'line', data: monthlySRates, borderColor: 'rgba(153, 102, 255, 1)', yAxisID: 'y1' },
-                { label: '累積防御率', type: 'line', data: cumERAs, borderColor: 'rgba(255, 99, 132, 1)', yAxisID: 'y2' },
-                { label: '月別防御率', type: 'line', data: monthlyERAs, borderColor: 'rgba(75, 192, 192, 1)', borderDash: [5, 5], yAxisID: 'y2' }
+                { label: '奪三振', data: monthlySOs, backgroundColor: 'rgba(30, 43, 122, 0.72)' },
+                { label: '被安打', data: monthlyHitsAllowed, backgroundColor: 'rgba(217, 119, 6, 0.7)' },
+                { label: '与四死球', data: monthlyWalksAllowed, backgroundColor: 'rgba(100, 116, 139, 0.55)' },
+                { label: 'S率(%)', type: 'line', data: monthlySRates, borderColor: '#4F46E5', backgroundColor: '#4F46E5', yAxisID: 'y1' },
+                { label: '累積防御率', type: 'line', data: cumERAs, borderColor: '#C41E24', backgroundColor: '#C41E24', yAxisID: 'y2' },
+                { label: '月別防御率', type: 'line', data: monthlyERAs, borderColor: '#00A58B', backgroundColor: '#00A58B', borderDash: [5, 5], yAxisID: 'y2' }
             ]
         },
         options: {
@@ -2246,7 +2249,7 @@ async function drawCharts(games, bStats, pStats) {
 
     charts.games = new window.Chart(document.getElementById('chart-games-wl').getContext('2d'), {
         type: 'bar',
-        data: { labels: gameLabels, datasets: [ { label: '得点', data: teamRuns, backgroundColor: 'rgba(75, 192, 192, 0.8)' }, { label: '失点', data: oppRuns, backgroundColor: 'rgba(255, 99, 132, 0.8)' }, { label: '累積勝率(%)', type: 'line', data: cumWinRates, borderColor: 'rgba(255, 205, 86, 1)', yAxisID: 'y1' } ] },
+        data: { labels: gameLabels, datasets: [ { label: '得点', data: teamRuns, backgroundColor: 'rgba(0, 165, 139, 0.8)' }, { label: '失点', data: oppRuns, backgroundColor: 'rgba(196, 30, 36, 0.78)' }, { label: '累積勝率(%)', type: 'line', data: cumWinRates, borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', yAxisID: 'y1' } ] },
         options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -2529,7 +2532,7 @@ function renderHighlightCards(playerName, role, periodCalc, totalCalc, merged) {
         const isHot = avgDiff >= 0.03;
         const isCold = avgDiff <= -0.05;
         const conditionBadge = isHot ? '🔥 好調' : (isCold ? '❄️ 不調' : '⚖️ 安定');
-        const badgeBg = isHot ? 'bg-red-100 text-red-700 border-red-200' : (isCold ? 'bg-blue-100 text-blue-700 border-blue-200' : 'bg-gray-100 text-gray-700 border-gray-200');
+        const badgeBg = isHot ? 'bg-[#FEF2F2] text-[#C41E24] border-[#FECACA]' : (isCold ? 'bg-[#EEF1FA] text-[#1E2B7A] border-[#C7D2FE]' : 'bg-[#EDF1F7] text-[#4B5565] border-[#DCE3EE]');
 
         // 連続試合安打数
         let streak = 0;
@@ -2541,57 +2544,57 @@ function renderHighlightCards(playerName, role, periodCalc, totalCalc, merged) {
         }
 
         container.innerHTML = `
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1 flex justify-between items-center gap-1">
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1 flex justify-between items-center gap-1">
                     <span class="truncate">打率 (通算比)</span>
                     <span class="text-[10px] px-1.5 py-0.5 rounded border shrink-0 ${badgeBg}">${conditionBadge}</span>
                 </div>
-                <div class="text-xl sm:text-2xl font-black text-blue-600">${periodCalc.avgStr}</div>
-                <div class="text-[11px] sm:text-xs ${avgDiff >= 0 ? 'text-red-500' : 'text-blue-500'} font-bold mt-0.5">
+                <div class="text-xl sm:text-2xl font-black text-[#1E2B7A] ants-tabular">${periodCalc.avgStr}</div>
+                <div class="text-[11px] sm:text-xs ${avgDiff >= 0 ? 'text-[#C41E24]' : 'text-[#1E2B7A]'} font-bold mt-0.5 ants-tabular">
                     通算 (${totalCalc.avgStr}) 比: ${diffStr}
                 </div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">OPS</div>
-                <div class="text-xl sm:text-2xl font-black text-purple-600">${periodCalc.opsStr}</div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">出塁: <span class="font-bold text-gray-800">${periodCalc.obpStr}</span> / 長打: <span class="font-bold text-gray-800">${periodCalc.slgStr}</span></div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">OPS</div>
+                <div class="text-xl sm:text-2xl font-black text-[#111827] ants-tabular">${periodCalc.opsStr}</div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">出塁: <span class="font-bold text-[#111827]">${periodCalc.obpStr}</span> / 長打: <span class="font-bold text-[#111827]">${periodCalc.slgStr}</span></div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">生還率 (R/OB)</div>
-                <div class="text-xl sm:text-2xl font-black text-amber-600">${periodCalc.runRateStr}</div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">出塁: <span class="font-bold text-gray-800">${periodCalc.ob}</span> / 得点: <span class="font-bold text-green-600">${periodCalc.r}</span></div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">生還率 (R/OB)</div>
+                <div class="text-xl sm:text-2xl font-black text-[#0A7A66] ants-tabular">${periodCalc.runRateStr}</div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">出塁: <span class="font-bold text-[#111827]">${periodCalc.ob}</span> / 得点: <span class="font-bold text-[#0A7A66]">${periodCalc.r}</span></div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">連続安打・打点</div>
-                <div class="text-xl sm:text-2xl font-black text-gray-800">${streak}<span class="text-xs font-normal text-gray-600">試合連続</span> <span class="text-xs font-bold text-gray-600">(${periodCalc.h}H)</span></div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">打点: <span class="font-bold text-gray-800">${periodCalc.rbi}</span> / HR: <span class="font-bold text-red-600">${periodCalc.hr}</span></div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">連続安打・打点</div>
+                <div class="text-xl sm:text-2xl font-black text-[#111827] ants-tabular">${streak}<span class="text-xs font-normal text-[#4B5565]">試合連続</span> <span class="text-xs font-bold text-[#4B5565]">(${periodCalc.h}H)</span></div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">打点: <span class="font-bold text-[#111827]">${periodCalc.rbi}</span> / HR: <span class="font-bold text-[#C41E24]">${periodCalc.hr}</span></div>
             </div>
         `;
     } else if (role === 'pitcher') {
         const eraDiff = periodCalc.era - totalCalc.era;
         const diffStr = (eraDiff <= 0 ? '' : '+') + eraDiff.toFixed(2);
         container.innerHTML = `
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">防御率 (通算比)</div>
-                <div class="text-xl sm:text-2xl font-black text-red-600">${periodCalc.eraStr}</div>
-                <div class="text-[11px] sm:text-xs ${eraDiff <= 0 ? 'text-green-600' : 'text-red-500'} font-bold mt-0.5">
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">防御率 (通算比)</div>
+                <div class="text-xl sm:text-2xl font-black text-[#C41E24] ants-tabular">${periodCalc.eraStr}</div>
+                <div class="text-[11px] sm:text-xs ${eraDiff <= 0 ? 'text-[#0A7A66]' : 'text-[#C41E24]'} font-bold mt-0.5 ants-tabular">
                     通算 (${totalCalc.eraStr}) 比: ${diffStr}
                 </div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">WHIP</div>
-                <div class="text-xl sm:text-2xl font-black text-blue-600">${periodCalc.whipStr}</div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">被安打: ${periodCalc.h} / 四死球: ${periodCalc.bb}</div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">WHIP</div>
+                <div class="text-xl sm:text-2xl font-black text-[#1E2B7A] ants-tabular">${periodCalc.whipStr}</div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">被安打: ${periodCalc.h} / 四死球: ${periodCalc.bb}</div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">投球回・奪三振</div>
-                <div class="text-xl sm:text-2xl font-black text-gray-800">${(periodCalc.outs/3).toFixed(1)}<span class="text-xs font-normal text-gray-500">回</span> ${periodCalc.so}<span class="text-xs font-normal text-gray-500">K</span></div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">K/7: <span class="font-bold text-gray-800">${periodCalc.k7Str}</span></div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">投球回・奪三振</div>
+                <div class="text-xl sm:text-2xl font-black text-[#111827] ants-tabular">${(periodCalc.outs/3).toFixed(1)}<span class="text-xs font-normal text-[#5C6678]">回</span> ${periodCalc.so}<span class="text-xs font-normal text-[#5C6678]">K</span></div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">K/7: <span class="font-bold text-[#111827]">${periodCalc.k7Str}</span></div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">S率</div>
-                <div class="text-xl sm:text-2xl font-black text-green-600">${(periodCalc.sRate * 100).toFixed(1)}%</div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">球数: ${periodCalc.pc} (S: ${periodCalc.st})</div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">S率</div>
+                <div class="text-xl sm:text-2xl font-black text-[#0A7A66] ants-tabular">${(periodCalc.sRate * 100).toFixed(1)}%</div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">球数: ${periodCalc.pc} (S: ${periodCalc.st})</div>
             </div>
         `;
     } else {
@@ -2599,27 +2602,27 @@ function renderHighlightCards(playerName, role, periodCalc, totalCalc, merged) {
         const fpctDiff = hasChances ? (periodCalc.fpctVal - totalCalc.fpctVal) : 0;
         const diffStr = hasChances ? ((fpctDiff >= 0 ? '+' : '') + fpctDiff.toFixed(3).replace(/^0/, '')) : '-';
         container.innerHTML = `
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">守備率 (通算比)</div>
-                <div class="text-xl sm:text-2xl font-black text-indigo-700">${periodCalc.fpctStr}</div>
-                <div class="text-[11px] sm:text-xs ${fpctDiff >= 0 ? 'text-green-600' : 'text-red-500'} font-bold mt-0.5">
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">守備率 (通算比)</div>
+                <div class="text-xl sm:text-2xl font-black text-[#1E2B7A] ants-tabular">${periodCalc.fpctStr}</div>
+                <div class="text-[11px] sm:text-xs ${fpctDiff >= 0 ? 'text-[#0A7A66]' : 'text-[#C41E24]'} font-bold mt-0.5 ants-tabular">
                     通算 (${totalCalc.fpctStr}) 比: ${diffStr}
                 </div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">守備機会</div>
-                <div class="text-xl sm:text-2xl font-black text-gray-800">${periodCalc.chances}<span class="text-xs font-normal text-gray-500">機会</span></div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">刺殺: <span class="font-bold text-gray-800">${periodCalc.po}</span> / 捕殺: <span class="font-bold text-gray-800">${periodCalc.a}</span></div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">守備機会</div>
+                <div class="text-xl sm:text-2xl font-black text-[#111827] ants-tabular">${periodCalc.chances}<span class="text-xs font-normal text-[#5C6678]">機会</span></div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">刺殺: <span class="font-bold text-[#111827]">${periodCalc.po}</span> / 捕殺: <span class="font-bold text-[#111827]">${periodCalc.a}</span></div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">失策・捕逸</div>
-                <div class="text-xl sm:text-2xl font-black text-red-600">${periodCalc.e}<span class="text-xs font-normal text-gray-500">E</span> / <span class="text-amber-600">${periodCalc.pb}</span><span class="text-xs font-normal text-gray-500">PB</span></div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5">併殺: <span class="font-bold text-gray-800">${periodCalc.dp}</span></div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">失策・捕逸</div>
+                <div class="text-xl sm:text-2xl font-black text-[#C41E24] ants-tabular">${periodCalc.e}<span class="text-xs font-normal text-[#5C6678]">E</span> / <span class="text-[#B45309]">${periodCalc.pb}</span><span class="text-xs font-normal text-[#5C6678]">PB</span></div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 ants-tabular">併殺: <span class="font-bold text-[#111827]">${periodCalc.dp}</span></div>
             </div>
-            <div class="bg-white p-2.5 sm:p-3.5 rounded-lg shadow border border-gray-100">
-                <div class="text-[11px] sm:text-xs text-gray-500 font-bold mb-1">出場・守備位置</div>
-                <div class="text-xl sm:text-2xl font-black text-blue-600">${periodCalc.games}<span class="text-xs font-normal text-gray-500">試合</span></div>
-                <div class="text-[11px] sm:text-xs text-gray-500 mt-0.5 truncate" title="${escapeHtml(periodCalc.positionsText)}">${escapeHtml(periodCalc.positionsText)}</div>
+            <div class="bg-white p-2.5 sm:p-3.5 rounded-xl shadow-sm border border-[#DCE3EE]">
+                <div class="text-[11px] sm:text-xs text-[#5C6678] font-bold mb-1">出場・守備位置</div>
+                <div class="text-xl sm:text-2xl font-black text-[#1E2B7A] ants-tabular">${periodCalc.games}<span class="text-xs font-normal text-[#5C6678]">試合</span></div>
+                <div class="text-[11px] sm:text-xs text-[#5C6678] mt-0.5 truncate" title="${escapeHtml(periodCalc.positionsText)}">${escapeHtml(periodCalc.positionsText)}</div>
             </div>
         `;
     }
@@ -2709,9 +2712,9 @@ function drawRawStatsGraph(playerName, role, merged) {
             data: {
                 labels,
                 datasets: [
-                    { label: '打率', data: cumDataPoints.map(d => d.avg), borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.2 },
-                    { label: '出塁率', data: cumDataPoints.map(d => d.obp), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.2 },
-                    { label: 'OPS', data: cumDataPoints.map(d => d.ops), borderColor: '#8b5cf6', backgroundColor: '#8b5cf6', borderDash: [4, 4], tension: 0.2 }
+                    { label: '打率', data: cumDataPoints.map(d => d.avg), borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', tension: 0.2 },
+                    { label: '出塁率', data: cumDataPoints.map(d => d.obp), borderColor: '#00A58B', backgroundColor: '#00A58B', tension: 0.2 },
+                    { label: 'OPS', data: cumDataPoints.map(d => d.ops), borderColor: '#C41E24', backgroundColor: '#C41E24', borderDash: [4, 4], tension: 0.2 }
                 ]
             },
             options: {
@@ -2732,8 +2735,8 @@ function drawRawStatsGraph(playerName, role, merged) {
             data: {
                 labels,
                 datasets: [
-                    { label: '防御率', data: cumDataPoints.map(d => d.era), borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.2 },
-                    { label: 'WHIP', data: cumDataPoints.map(d => d.whip), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.2 }
+                    { label: '防御率', data: cumDataPoints.map(d => d.era), borderColor: '#C41E24', backgroundColor: '#C41E24', tension: 0.2 },
+                    { label: 'WHIP', data: cumDataPoints.map(d => d.whip), borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', tension: 0.2 }
                 ]
             },
             options: {
@@ -2754,7 +2757,7 @@ function drawRawStatsGraph(playerName, role, merged) {
             data: {
                 labels,
                 datasets: [
-                    { label: '守備率', data: cumDataPoints.map(d => d.fpctVal), borderColor: '#4f46e5', backgroundColor: '#4f46e5', tension: 0.2 }
+                    { label: '守備率', data: cumDataPoints.map(d => d.fpctVal), borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', tension: 0.2 }
                 ]
             },
             options: {
@@ -2796,9 +2799,9 @@ function drawMovingAvgGraph(playerName, role, maData, maUnit, maWindow) {
             data: {
                 labels,
                 datasets: [
-                    { label: '打率', data: maData.map(d => d.calc.avg), borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.2 },
-                    { label: '出塁率', data: maData.map(d => d.calc.obp), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.2 },
-                    { label: 'OPS', data: maData.map(d => d.calc.ops), borderColor: '#8b5cf6', backgroundColor: '#8b5cf6', borderDash: [4, 4], tension: 0.2 }
+                    { label: '打率', data: maData.map(d => d.calc.avg), borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', tension: 0.2 },
+                    { label: '出塁率', data: maData.map(d => d.calc.obp), borderColor: '#00A58B', backgroundColor: '#00A58B', tension: 0.2 },
+                    { label: 'OPS', data: maData.map(d => d.calc.ops), borderColor: '#C41E24', backgroundColor: '#C41E24', borderDash: [4, 4], tension: 0.2 }
                 ]
             },
             options: {
@@ -2819,8 +2822,8 @@ function drawMovingAvgGraph(playerName, role, maData, maUnit, maWindow) {
             data: {
                 labels,
                 datasets: [
-                    { label: '防御率', data: maData.map(d => d.calc.era), borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.2 },
-                    { label: 'WHIP', data: maData.map(d => d.calc.whip), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.2 }
+                    { label: '防御率', data: maData.map(d => d.calc.era), borderColor: '#C41E24', backgroundColor: '#C41E24', tension: 0.2 },
+                    { label: 'WHIP', data: maData.map(d => d.calc.whip), borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', tension: 0.2 }
                 ]
             },
             options: {
@@ -2841,7 +2844,7 @@ function drawMovingAvgGraph(playerName, role, maData, maUnit, maWindow) {
             data: {
                 labels,
                 datasets: [
-                    { label: '守備率', data: maData.map(d => d.calc.fpctVal), borderColor: '#4f46e5', backgroundColor: '#4f46e5', tension: 0.2 }
+                    { label: '守備率', data: maData.map(d => d.calc.fpctVal), borderColor: '#1E2B7A', backgroundColor: '#1E2B7A', tension: 0.2 }
                 ]
             },
             options: {
@@ -3544,7 +3547,7 @@ async function renderComparison() {
 
     const { games, bStats, pStats } = currentFiltered;
     const allDates = [...new Set(games.map(g => normalizeIsoDate(g.date)).filter(Boolean))].sort();
-    const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899'];
+    const colors = ['#1E2B7A', '#00A58B', '#C41E24', '#D97706', '#4F46E5', '#0284C7', '#64748B'];
 
     const metrics = role === 'batter'
         ? [{ key: 'avg', name: '打率' }, { key: 'ops', name: 'OPS' }, { key: 'obp', name: '出塁率' }, { key: 'slg', name: '長打率' }]
@@ -5568,7 +5571,7 @@ function renderSelectedGameTranscript() {
             </div>`;
         }
         const pitchClass = item.isPitchOnly ? 'bg-gray-50 border-gray-200 text-gray-600' : 'bg-white border-emerald-200 text-emerald-950';
-        return `<div class="border px-3 py-2 rounded shadow-2xs ${pitchClass}">
+        return `<div class="border px-3 py-2 rounded shadow-sm ${pitchClass}">
             <div class="text-xs font-bold">${escapeHtml(item.text)}</div>
             <div class="text-[11px] text-gray-600 mt-1 flex flex-wrap items-center justify-between gap-2">
                 <span>${escapeHtml(item.topTeam)} <strong class="text-gray-900">${item.scoreTop}-${item.scoreBot}</strong> ${escapeHtml(item.botTeam)}</span>
@@ -6070,8 +6073,8 @@ async function renderTeamDetailOverview(detailData) {
             data: {
                 labels: innLabels,
                 datasets: [
-                    { label: '自チーム得点', data: ourRuns, backgroundColor: 'rgba(16, 185, 129, 0.75)' },
-                    { label: '失点', data: oppRuns, backgroundColor: 'rgba(239, 68, 68, 0.75)' }
+                    { label: '自チーム得点', data: ourRuns, backgroundColor: 'rgba(0, 165, 139, 0.8)' },
+                    { label: '失点', data: oppRuns, backgroundColor: 'rgba(196, 30, 36, 0.78)' }
                 ]
             },
             options: {
@@ -6219,7 +6222,7 @@ async function renderPlayerDetailReport(playerKey) {
                 labels: ['安打', '三振', 'ゴロ', 'フライ', '四死球', '他'],
                 datasets: [{
                     data: [bData.hits, bData.strikeout, bData.groundout, bData.flyout, bData.walk || 0, bData.otherout],
-                    backgroundColor: ['#10B981', '#EF4444', '#FBBF24', '#3B82F6', '#6366F1', '#9CA3AF']
+                    backgroundColor: ['#00A58B', '#C41E24', '#D97706', '#1E2B7A', '#4F46E5', '#94A3B8']
                 }]
             },
             options: {
@@ -6241,7 +6244,7 @@ async function renderPlayerDetailReport(playerKey) {
                 labels: ['レフト', 'センター', 'ライト', '内野・投捕', 'その他'],
                 datasets: [{
                     data: dirData,
-                    backgroundColor: ['#EC4899', '#3B82F6', '#14B8A6', '#F59E0B', '#8B5CF6']
+                    backgroundColor: ['#C41E24', '#1E2B7A', '#00A58B', '#D97706', '#64748B']
                 }]
             },
             options: {
@@ -6274,7 +6277,7 @@ async function renderPlayerDetailReport(playerKey) {
         } else {
             errorsDetailEl.innerHTML = playerErrors.map(err => `
                 <div class="border-b pb-1 last:border-0 mb-1">
-                    <span class="font-bold text-blue-600 bg-blue-50 px-1 rounded">${escapeHtml(err.inning)}</span>
+                    <span class="font-bold text-[#1E2B7A] bg-[#EEF1FA] px-1 rounded">${escapeHtml(err.inning)}</span>
                     <span class="text-gray-700">${escapeHtml(err.play)}</span>
                 </div>
             `).join('');
@@ -6295,8 +6298,8 @@ async function renderPlayerDetailReport(playerKey) {
             data: {
                 labels: allCounts,
                 datasets: [
-                    { label: '打席数', data: pas, backgroundColor: 'rgba(99, 102, 241, 0.6)' },
-                    { label: '安打数', data: hits, backgroundColor: 'rgba(16, 185, 129, 0.8)' }
+                    { label: '打席数', data: pas, backgroundColor: 'rgba(30, 43, 122, 0.72)' },
+                    { label: '安打数', data: hits, backgroundColor: 'rgba(0, 165, 139, 0.82)' }
                 ]
             },
             options: {

@@ -7,6 +7,10 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
+    <!-- Google Fonts: Plus Jakarta Sans + Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS Client -->
@@ -15,12 +19,12 @@
     <!-- カスタムCSS -->
     <link rel="stylesheet" href="./style.css">
 </head>
-<body class="bg-gray-100 font-sans">
+<body class="bg-[#F4F6FA] text-[#111827] antialiased">
 
     <!-- 全画面ローディング -->
-    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-        <div class="bg-white p-4 rounded-lg shadow-lg flex items-center space-x-3 text-blue-600 font-bold">
-            <svg class="animate-spin h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-900/50 flex items-center justify-center z-[9999]">
+        <div class="bg-white border border-[#DCE3EE] px-5 py-4 rounded-xl shadow-lg flex items-center space-x-3 text-[#1E2B7A] font-bold text-sm">
+            <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
             </svg>
@@ -31,121 +35,184 @@
     <!-- ========================================== -->
     <!-- ログイン画面 (Auth View)                     -->
     <!-- ========================================== -->
-    <div id="auth-view" class="hidden min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg border border-gray-200 flex flex-col items-center">
-            <div class="flex flex-col items-center">
-                <img src="./logo.jpg" alt="Arinko Ants Logo" class="w-24 h-24 object-contain rounded-full shadow-md border border-gray-200 mb-3 bg-white">
-                <h2 class="mt-2 text-center text-3xl font-extrabold text-gray-900">bb-sys for arinko ants.</h2>
-                <p class="mt-2 text-center text-sm text-gray-600">ログインまたはアカウント作成を行ってください</p>
-            </div>
-            <form id="auth-form" class="mt-8 space-y-6" onsubmit="return false;">
-                <div class="rounded-md shadow-sm space-y-3">
-                    <div>
-                        <label for="email-address" class="sr-only">ユーザーID または メールアドレス</label>
-                        <input id="email-address" name="email" type="text" required class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" placeholder="ユーザーID または メールアドレス">
-                    </div>
-                    <div>
-                        <label for="password" class="sr-only">パスワード</label>
-                        <input id="password" name="password" type="password" required class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" placeholder="パスワード (6文字以上)">
-                    </div>
+    <div id="auth-view" class="hidden min-h-screen bg-[#F4F6FA] flex items-center justify-center py-8 px-4 sm:px-6">
+        <div class="max-w-md w-full ants-auth-card">
+            <div class="ants-brand-stripe" aria-hidden="true"></div>
+            <div class="p-6 sm:p-8 space-y-6">
+                <div class="flex flex-col items-center text-center">
+                    <img src="./logo.jpg" alt="Arinko Ants Logo" class="w-20 h-20 object-contain rounded-full shadow-sm ring-2 ring-[#00A58B]/40 mb-3 bg-white">
+                    <h2 class="text-2xl font-extrabold text-[#1E2B7A] tracking-tight">bb-sys for arinko ants.</h2>
+                    <p class="mt-1 text-sm text-[#4B5565]">チーム管理システム</p>
                 </div>
+                <form id="auth-form" class="space-y-4" onsubmit="return false;">
+                    <div class="space-y-3">
+                        <div>
+                            <label for="email-address" class="block text-xs font-bold text-[#4B5565] mb-1">ユーザーID または メールアドレス</label>
+                            <input id="email-address" name="email" type="text" required class="appearance-none rounded-lg block w-full px-3.5 py-2.5 border border-[#DCE3EE] bg-white placeholder-[#5C6678] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#21349E]/25 focus:border-[#21349E] transition-colors" placeholder="ID または メールアドレス">
+                        </div>
+                        <div>
+                            <label for="password" class="block text-xs font-bold text-[#4B5565] mb-1">パスワード</label>
+                            <input id="password" name="password" type="password" required class="appearance-none rounded-lg block w-full px-3.5 py-2.5 border border-[#DCE3EE] bg-white placeholder-[#5C6678] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#21349E]/25 focus:border-[#21349E] transition-colors" placeholder="6文字以上">
+                        </div>
+                    </div>
 
-                <div class="flex items-center justify-between space-x-3">
-                    <button id="btn-login" class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    <button id="btn-login" class="ants-btn-primary w-full flex justify-center py-2.5 px-4 text-sm font-bold rounded-lg shadow-sm cursor-pointer min-h-[44px] items-center">
                         ログイン
                     </button>
-                </div>
-                <div id="auth-message" class="text-sm text-center hidden font-bold"></div>
+                    <div id="auth-message" class="text-sm text-center hidden font-bold"></div>
 
-                <div class="mt-4 flex flex-col space-y-3 text-center text-sm border-t pt-4 border-gray-200">
-                    <a href="#" id="link-to-signup" class="font-bold text-blue-600 hover:text-blue-800 hover:underline hidden">新規利用申請はこちら</a>
-                    <a href="#" id="link-to-reset" class="text-gray-500 hover:text-gray-700 hover:underline">パスワードを忘れた場合</a>
-                    <button id="btn-clear-cache" type="button" class="text-xs text-gray-500 hover:text-gray-700 underline mt-2">動作がおかしい・ログインできない場合はこちら</button>
-                </div>
-            </form>
+                    <div class="pt-4 flex flex-col space-y-2.5 text-center text-sm border-t border-[#DCE3EE]">
+                        <a href="#" id="link-to-signup" class="font-bold text-[#1E2B7A] hover:text-[#21349E] hover:underline hidden">新規利用申請はこちら</a>
+                        <a href="#" id="link-to-reset" class="text-[#4B5565] hover:text-[#111827] hover:underline">パスワードを忘れた場合</a>
+                        <button id="btn-clear-cache" type="button" class="text-xs text-[#5C6678] hover:text-[#111827] underline pt-1 cursor-pointer">動作がおかしい・ログインできない場合はこちら</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
     <!-- 新規利用申請画面 -->
-    <div id="signup-view" class="hidden min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg border border-gray-200">
-            <div>
-                <h2 class="mt-2 text-center text-3xl font-extrabold text-gray-900">新規利用申請</h2>
-                <p class="mt-2 text-center text-sm text-gray-600">管理者の承認後、利用可能になります</p>
+    <div id="signup-view" class="hidden min-h-screen bg-[#F4F6FA] flex items-center justify-center py-8 px-4 sm:px-6">
+        <div class="max-w-md w-full ants-auth-card">
+            <div class="ants-brand-stripe" aria-hidden="true"></div>
+            <div class="p-6 sm:p-8 space-y-6">
+                <div class="text-center">
+                    <h2 class="text-2xl font-extrabold text-[#1E2B7A] tracking-tight">新規利用申請</h2>
+                    <p class="mt-1.5 text-sm text-[#4B5565]">管理者の承認後、利用可能になります</p>
+                </div>
+                <form class="space-y-4" onsubmit="return false;">
+                    <div class="space-y-3">
+                        <input id="signup-parent-name" type="text" required class="appearance-none rounded-lg block w-full px-3.5 py-2.5 border border-[#DCE3EE] placeholder-[#5C6678] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#21349E]/25 focus:border-[#21349E] transition-colors" placeholder="氏名（保護者）">
+                        <input id="signup-player-name" type="text" required class="appearance-none rounded-lg block w-full px-3.5 py-2.5 border border-[#DCE3EE] placeholder-[#5C6678] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#21349E]/25 focus:border-[#21349E] transition-colors" placeholder="氏名（選手）">
+                        <input id="signup-email" type="email" required class="appearance-none rounded-lg block w-full px-3.5 py-2.5 border border-[#DCE3EE] placeholder-[#5C6678] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#21349E]/25 focus:border-[#21349E] transition-colors" placeholder="メールアドレス（保護者）">
+                    </div>
+                    <button id="btn-submit-signup" class="ants-btn-primary w-full flex justify-center py-2.5 px-4 text-sm font-bold rounded-lg shadow-sm cursor-pointer min-h-[44px] items-center">申請を送信</button>
+                    <div id="signup-message" class="text-sm text-center hidden font-bold"></div>
+                    <div class="text-center pt-2 text-sm border-t border-[#DCE3EE]">
+                        <a href="#" class="link-back-to-login text-[#4B5565] hover:text-[#111827] hover:underline">ログイン画面へ戻る</a>
+                    </div>
+                </form>
             </div>
-            <form class="mt-8 space-y-6" onsubmit="return false;">
-                <div class="rounded-md shadow-sm space-y-3">
-                    <input id="signup-parent-name" type="text" required class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="氏名（保護者）">
-                    <input id="signup-player-name" type="text" required class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="氏名（選手）">
-                    <input id="signup-email" type="email" required class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="メールアドレス（保護者）">
-                </div>
-                <button id="btn-submit-signup" class="w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">申請を送信</button>
-                <div id="signup-message" class="text-sm text-center hidden font-bold"></div>
-                <div class="text-center mt-4 text-sm">
-                    <a href="#" class="link-back-to-login text-gray-500 hover:underline">ログイン画面へ戻る</a>
-                </div>
-            </form>
         </div>
     </div>
 
     <!-- パスワードリセット画面 -->
-    <div id="password-reset-view" class="hidden min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg border border-gray-200">
-            <div>
-                <h2 class="mt-2 text-center text-2xl font-extrabold text-gray-900">パスワード再設定</h2>
-                <p class="mt-2 text-center text-sm text-gray-600">登録済みのメールアドレスを入力してください</p>
-            </div>
-            <form class="mt-8 space-y-6" onsubmit="return false;">
-                <input id="reset-email" type="email" required class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="メールアドレス">
-                <button id="btn-send-reset" class="w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500">再設定メールを送信</button>
-                <div id="reset-message" class="text-sm text-center hidden font-bold"></div>
-                <div class="text-center mt-4 text-sm">
-                    <a href="#" class="link-back-to-login text-gray-500 hover:underline">ログイン画面へ戻る</a>
+    <div id="password-reset-view" class="hidden min-h-screen bg-[#F4F6FA] flex items-center justify-center py-8 px-4 sm:px-6">
+        <div class="max-w-md w-full ants-auth-card">
+            <div class="ants-brand-stripe" aria-hidden="true"></div>
+            <div class="p-6 sm:p-8 space-y-6">
+                <div class="text-center">
+                    <h2 class="text-2xl font-extrabold text-[#1E2B7A] tracking-tight">パスワード再設定</h2>
+                    <p class="mt-1.5 text-sm text-[#4B5565]">登録済みのメールアドレスを入力してください</p>
                 </div>
-            </form>
+                <form class="space-y-4" onsubmit="return false;">
+                    <input id="reset-email" type="email" required class="appearance-none rounded-lg block w-full px-3.5 py-2.5 border border-[#DCE3EE] placeholder-[#5C6678] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#21349E]/25 focus:border-[#21349E] transition-colors" placeholder="メールアドレス">
+                    <button id="btn-send-reset" class="ants-btn-primary w-full flex justify-center py-2.5 px-4 text-sm font-bold rounded-lg shadow-sm cursor-pointer min-h-[44px] items-center">再設定メールを送信</button>
+                    <div id="reset-message" class="text-sm text-center hidden font-bold"></div>
+                    <div class="text-center pt-2 text-sm border-t border-[#DCE3EE]">
+                        <a href="#" class="link-back-to-login text-[#4B5565] hover:text-[#111827] hover:underline">ログイン画面へ戻る</a>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
     <!-- パスワード更新（変更）画面 -->
-    <div id="password-update-view" class="hidden min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        <div class="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg border border-gray-200">
-            <div>
-                <h2 class="mt-2 text-center text-2xl font-extrabold text-gray-900">新しいパスワードの設定</h2>
+    <div id="password-update-view" class="hidden min-h-screen bg-[#F4F6FA] flex items-center justify-center py-8 px-4 sm:px-6">
+        <div class="max-w-md w-full ants-auth-card">
+            <div class="ants-brand-stripe" aria-hidden="true"></div>
+            <div class="p-6 sm:p-8 space-y-6">
+                <div class="text-center">
+                    <h2 class="text-2xl font-extrabold text-[#1E2B7A] tracking-tight">新しいパスワードの設定</h2>
+                </div>
+                <form class="space-y-4" onsubmit="return false;">
+                    <input id="new-password" type="password" required class="appearance-none rounded-lg block w-full px-3.5 py-2.5 border border-[#DCE3EE] placeholder-[#5C6678] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#21349E]/25 focus:border-[#21349E] transition-colors" placeholder="新しいパスワード (6文字以上)">
+                    <button id="btn-update-password" class="ants-btn-primary w-full flex justify-center py-2.5 px-4 text-sm font-bold rounded-lg shadow-sm cursor-pointer min-h-[44px] items-center">パスワードを更新</button>
+                    <div id="update-password-message" class="text-sm text-center hidden font-bold"></div>
+                </form>
             </div>
-            <form class="mt-8 space-y-6" onsubmit="return false;">
-                <input id="new-password" type="password" required class="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="新しいパスワード (6文字以上)">
-                <button id="btn-update-password" class="w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">パスワードを更新</button>
-                <div id="update-password-message" class="text-sm text-center hidden font-bold"></div>
-            </form>
         </div>
     </div>
 
     <!-- アプリ選択メニュー画面 -->
-    <div id="app-menu-view" class="hidden min-h-screen bg-gray-100 flex items-center justify-center p-4">
-        <div class="bg-white p-8 rounded shadow-md max-w-md w-full text-center flex flex-col items-center">
-            <img src="./logo.jpg" alt="Arinko Ants Logo" class="w-24 h-24 object-contain rounded-full shadow-md border border-gray-200 mb-4 bg-white">
-            <h1 class="text-2xl font-bold mb-6">メニュー</h1>
-            <div class="space-y-4">
-                <button id="btn-app-attendance" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded shadow">
-                    イベント出欠
-                </button>
-                <button id="btn-app-dispatch" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded shadow">
-                    配車調整
-                </button>
-                <button id="btn-app-simulator" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-4 rounded shadow">
-                    ポジション設定
-                </button>
-                <button id="btn-app-info" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded shadow">
-                    Info
-                </button>
-                <button id="btn-app-training" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded shadow">
-                    トレーニング
-                </button>
-            </div>
-            <div class="mt-8 pt-4 border-t flex justify-center space-x-4 text-sm text-gray-500">
-                <button id="btn-change-password-menu" class="underline hover:text-gray-700">パスワード変更</button>
-                <span>|</span>
-                <button id="btn-logout-menu" class="underline hover:text-gray-700">ログアウト</button>
+    <div id="app-menu-view" class="hidden min-h-screen bg-[#F4F6FA] flex items-center justify-center p-4 sm:p-6">
+        <div class="ants-auth-card max-w-md w-full">
+            <div class="ants-brand-stripe" aria-hidden="true"></div>
+            <div class="p-5 sm:p-7 flex flex-col items-center">
+                <div class="flex items-center gap-3 w-full pb-4 mb-4 border-b border-[#DCE3EE]">
+                    <img src="./logo.jpg" alt="Arinko Ants Logo" class="w-14 h-14 object-contain rounded-full shadow-sm ring-2 ring-[#00A58B]/40 bg-white shrink-0">
+                    <div class="min-w-0">
+                        <h1 class="text-xl font-extrabold text-[#1E2B7A] tracking-tight leading-tight truncate">Arinko Ants</h1>
+                        <p class="text-xs font-medium text-[#5C6678] mt-0.5">チームメニュー</p>
+                    </div>
+                </div>
+                <div id="app-menu-list" class="grid grid-cols-1 gap-2.5 w-full">
+                    <button id="btn-app-attendance" class="ants-menu-card">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="ants-menu-card-icon" aria-hidden="true">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-sm sm:text-base font-bold text-[#111827] truncate">イベント出欠</div>
+                                <div class="text-xs text-[#5C6678] truncate">予定確認・出欠回答</div>
+                            </div>
+                        </div>
+                        <span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>
+                    </button>
+                    <button id="btn-app-dispatch" class="ants-menu-card">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="ants-menu-card-icon" aria-hidden="true">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/></svg>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-sm sm:text-base font-bold text-[#111827] truncate">配車調整</div>
+                                <div class="text-xs text-[#5C6678] truncate">遠征車両・乗車割り当て</div>
+                            </div>
+                        </div>
+                        <span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>
+                    </button>
+                    <button id="btn-app-simulator" class="ants-menu-card">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="ants-menu-card-icon" aria-hidden="true">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 12 12 22 2 12 12 2"/><circle cx="12" cy="12" r="2"/></svg>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-sm sm:text-base font-bold text-[#111827] truncate">ポジション設定</div>
+                                <div class="text-xs text-[#5C6678] truncate">守備配置・打順・DH/EDH</div>
+                            </div>
+                        </div>
+                        <span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>
+                    </button>
+                    <button id="btn-app-info" class="ants-menu-card">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="ants-menu-card-icon" aria-hidden="true">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-sm sm:text-base font-bold text-[#111827] truncate">Info</div>
+                                <div class="text-xs text-[#5C6678] truncate">ドキュメント・リンク集</div>
+                            </div>
+                        </div>
+                        <span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>
+                    </button>
+                    <button id="btn-app-training" class="ants-menu-card">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="ants-menu-card-icon" aria-hidden="true">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6M12 2v3"/></svg>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-sm sm:text-base font-bold text-[#111827] truncate">トレーニング</div>
+                                <div class="text-xs text-[#5C6678] truncate">サーキット休憩タイマー</div>
+                            </div>
+                        </div>
+                        <span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>
+                    </button>
+                </div>
+                <div class="mt-6 pt-4 border-t border-[#DCE3EE] w-full flex justify-center items-center gap-4 text-xs sm:text-sm text-[#4B5565]">
+                    <button id="btn-change-password-menu" class="hover:text-[#1E2B7A] hover:underline cursor-pointer">パスワード変更</button>
+                    <span class="text-[#DCE3EE]" aria-hidden="true">|</span>
+                    <button id="btn-logout-menu" class="hover:text-[#C41E24] hover:underline cursor-pointer">ログアウト</button>
+                </div>
             </div>
         </div>
     </div>
@@ -155,24 +222,24 @@
     <!-- ========================================== -->
     <div id="app-view" class="hidden">
         <!-- 上部ナビゲーション -->
-        <div class="bg-gray-800 text-white p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
-            <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
-                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-gray-600 bg-white shrink-0">
-                <span>bb-sys for arinko ants.</span>
+        <header class="ants-header p-3 sm:p-4 flex justify-between items-center gap-2 sticky top-0 z-50 shadow-md">
+            <h1 class="text-base sm:text-xl md:text-2xl font-bold flex items-center gap-2 min-w-0">
+                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-white/25 bg-white shrink-0">
+                <span class="truncate">bb-sys for arinko ants.</span>
             </h1>
-            <div class="flex items-center space-x-2 md:space-x-4">
-                <span id="user-email-display" class="hidden md:inline text-xs text-gray-300"></span>
-                <button id="btn-back-to-menu" class="text-xs font-bold bg-blue-700 hover:bg-blue-600 px-2 py-1 rounded transition">&lt; メニュー</button>
-                <button id="nav-dispatch" class="font-bold text-blue-300 px-2 py-1 transition">配車調整</button>
-                <button id="nav-master" class="text-gray-400 hover:text-white px-2 py-1 transition">配車マスタ</button>
-                <button id="nav-simulator" class="text-gray-400 hover:text-white px-2 py-1 transition font-bold hidden">ポジション</button>
-                <button id="nav-info" class="text-gray-400 hover:text-white px-2 py-1 transition font-bold">Info</button>
-                <button id="nav-training" class="text-gray-400 hover:text-white px-2 py-1 transition font-bold">トレーニング</button>
-                <button id="nav-users" class="hidden text-gray-400 hover:text-white px-2 py-1 transition font-bold">メンバー・マスタ管理</button>
-                <button id="btn-change-password" class="text-xs bg-gray-700 hover:bg-gray-600 px-2 py-1 rounded transition">アカウント設定</button>
-                <button id="btn-logout" class="text-xs bg-gray-600 hover:bg-gray-50 px-2 py-1 rounded transition">ログアウト</button>
+            <div class="flex items-center space-x-1.5 md:space-x-2.5 shrink-0 overflow-x-auto no-scrollbar">
+                <span id="user-email-display" class="hidden md:inline text-xs text-[#C7D2FE]"></span>
+                <button id="btn-back-to-menu" class="ants-header-btn text-xs font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap">&lt; メニュー</button>
+                <button id="nav-dispatch" class="font-bold text-white border-b-2 border-[#00A58B] px-2 py-1 text-xs md:text-sm whitespace-nowrap transition-colors">配車調整</button>
+                <button id="nav-master" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm whitespace-nowrap transition-colors">配車マスタ</button>
+                <button id="nav-simulator" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap transition-colors hidden">ポジション</button>
+                <button id="nav-info" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap transition-colors">Info</button>
+                <button id="nav-training" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap transition-colors">トレーニング</button>
+                <button id="nav-users" class="hidden text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap transition-colors">メンバー・マスタ管理</button>
+                <button id="btn-change-password" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap">アカウント設定</button>
+                <button id="btn-logout" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap">ログアウト</button>
             </div>
-        </div>
+        </header>
 
         <!-- 配車調整画面 (View: Dispatch) -->
         <div id="view-dispatch" class="block container mx-auto p-4 md:p-8 max-w-7xl">
@@ -501,21 +568,21 @@
     <!-- ========================================== -->
     <!-- ポジションシミュレーター画面 (Simulator View) -->
     <!-- ========================================== -->
-    <div id="position-simulator-view" class="hidden min-h-screen bg-gray-50 flex flex-col">
+    <div id="position-simulator-view" class="hidden min-h-screen bg-[#F4F6FA] flex flex-col">
         <!-- 上部ナビゲーション -->
-        <div class="bg-amber-800 text-white p-2.5 md:p-4 flex justify-between items-center gap-2 sticky top-0 z-50 shadow-md">
+        <header class="ants-header p-2.5 md:p-4 flex justify-between items-center gap-2 sticky top-0 z-50 shadow-md">
             <h1 class="text-base md:text-2xl font-bold flex items-center gap-2 min-w-0">
-                <img src="./logo.jpg" alt="Arinko Ants" class="w-7 h-7 md:w-10 md:h-10 object-contain rounded-full border border-amber-700 bg-white shrink-0">
+                <img src="./logo.jpg" alt="Arinko Ants" class="w-7 h-7 md:w-10 md:h-10 object-contain rounded-full border border-white/25 bg-white shrink-0">
                 <span class="truncate">ポジション設定</span>
             </h1>
-            <div class="flex items-center space-x-1.5 md:space-x-3 shrink-0">
-                <span id="sim-user-email-display" class="hidden md:inline text-xs text-gray-300"></span>
-                <button id="btn-back-to-menu-sim" class="text-xs font-bold bg-amber-900 hover:bg-amber-700 px-2 py-1.5 rounded transition whitespace-nowrap">&lt; メニュー</button>
-                <button id="nav-dispatch-sim" class="text-xs font-bold bg-blue-700 hover:bg-blue-600 px-2 py-1.5 rounded transition whitespace-nowrap hidden">配車調整</button>
-                <button id="nav-attendance-sim" class="text-xs font-bold bg-green-700 hover:bg-green-600 px-2 py-1.5 rounded transition whitespace-nowrap hidden">出欠管理</button>
-                <button id="btn-logout-sim" class="text-xs bg-gray-600 hover:bg-gray-500 px-2 py-1.5 rounded transition whitespace-nowrap">ログアウト</button>
+            <div class="flex items-center space-x-1.5 md:space-x-2.5 shrink-0">
+                <span id="sim-user-email-display" class="hidden md:inline text-xs text-[#C7D2FE]"></span>
+                <button id="btn-back-to-menu-sim" class="ants-header-btn text-xs font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap">&lt; メニュー</button>
+                <button id="nav-dispatch-sim" class="ants-header-btn-ghost text-xs font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap hidden">配車調整</button>
+                <button id="nav-attendance-sim" class="ants-header-btn-ghost text-xs font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap hidden">出欠管理</button>
+                <button id="btn-logout-sim" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap">ログアウト</button>
             </div>
-        </div>
+        </header>
 
         <div class="container mx-auto py-3 md:py-6 px-2 sm:px-4 max-w-7xl flex-grow flex flex-col gap-4 md:gap-6">
             <!-- コントロールバー -->
@@ -854,17 +921,17 @@
     <!-- ========================================== -->
     <!-- 出欠管理アプリ (Attendance View)             -->
     <!-- ========================================== -->
-    <div id="attendance-view" class="hidden min-h-screen bg-gray-50">
-        <div class="bg-green-800 text-white p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
-            <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
-                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-green-700 bg-white shrink-0">
-                <span>イベント出欠管理</span>
+    <div id="attendance-view" class="hidden min-h-screen bg-[#F4F6FA]">
+        <header class="ants-header p-3 sm:p-4 flex justify-between items-center gap-2 sticky top-0 z-50 shadow-md">
+            <h1 class="text-base sm:text-xl md:text-2xl font-bold flex items-center gap-2 min-w-0">
+                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-white/25 bg-white shrink-0">
+                <span class="truncate">イベント出欠管理</span>
             </h1>
-            <div class="flex items-center space-x-2 md:space-x-4">
-                <button id="btn-back-to-menu-att" class="text-xs font-bold bg-green-700 hover:bg-green-600 px-2 py-1 rounded transition">&lt; メニュー</button>
-                <button id="btn-logout-att" class="text-xs bg-gray-600 hover:bg-gray-500 px-2 py-1 rounded transition">ログアウト</button>
+            <div class="flex items-center space-x-2 shrink-0">
+                <button id="btn-back-to-menu-att" class="ants-header-btn text-xs font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap">&lt; メニュー</button>
+                <button id="btn-logout-att" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap">ログアウト</button>
             </div>
-        </div>
+        </header>
         <div class="container mx-auto py-4 md:py-8 max-w-7xl">
             <!-- ツールバー -->
             <div class="flex flex-wrap justify-between items-center mb-6 gap-4 px-2 md:px-0">
@@ -939,7 +1006,7 @@
     </div>
 
     <!-- 日程複数選択時の一括アクションバー -->
-    <div id="multiselect-bar" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur border border-gray-200 shadow-2xl px-6 py-3 rounded-full flex items-center space-x-4 z-[90] hidden transition-all duration-300">
+    <div id="multiselect-bar" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-white/95 backdrop-blur border border-[#DCE3EE] shadow-2xl px-6 py-3 rounded-full flex items-center space-x-4 z-[90] hidden transition-[opacity,transform] duration-200">
         <span class="text-sm font-bold text-gray-700">選択中: <span class="text-blue-600 text-base font-extrabold" id="multiselect-count">0</span> 日程</span>
         <button onclick="window.att_openBulkAddEvent()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-4 rounded-full text-xs shadow-md transition">選択日程で一括登録</button>
         <button onclick="window.att_clearDateSelection()" class="text-gray-500 hover:text-gray-700 text-xs font-bold transition">選択をクリア</button>
@@ -1298,23 +1365,23 @@
     <!-- ========================================== -->
     <!-- Info (ドキュメント & リンク集) 画面 (Info View) -->
     <!-- ========================================== -->
-    <div id="info-view" class="hidden min-h-screen bg-gray-50 flex flex-col">
+    <div id="info-view" class="hidden min-h-screen bg-[#F4F6FA] flex flex-col">
         <!-- 上部ナビゲーションバー -->
-        <header class="bg-teal-800 text-white p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
-            <div class="flex items-center gap-3">
-                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-teal-700 bg-white shrink-0">
-                <div>
-                    <h1 class="text-lg md:text-xl font-bold leading-tight">Info</h1>
-                    <p class="text-[10px] md:text-xs text-teal-200">ドキュメント &amp; チームリンク集</p>
+        <header class="ants-header p-3 sm:p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-white/25 bg-white shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-lg md:text-xl font-bold leading-tight truncate">Info</h1>
+                    <p class="text-[11px] md:text-xs text-[#C7D2FE] truncate">ドキュメント &amp; チームリンク集</p>
                 </div>
             </div>
-            <div class="flex items-center space-x-2 md:space-x-3">
-                <span id="info-user-role-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-teal-900 text-teal-100 border border-teal-700"></span>
-                <button id="btn-info-sql-modal" class="info-admin-only hidden text-xs bg-teal-900 hover:bg-teal-700 text-teal-200 hover:text-white px-2.5 py-1 rounded transition border border-teal-700 font-mono">DB SQL</button>
-                <button id="btn-back-to-menu-info" class="text-xs font-bold bg-teal-700 hover:bg-teal-600 px-3 py-1.5 rounded transition shadow-xs flex items-center gap-1">
+            <div class="flex items-center space-x-2 md:space-x-3 shrink-0">
+                <span id="info-user-role-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-white/10 text-white border border-white/20"></span>
+                <button id="btn-info-sql-modal" class="info-admin-only hidden text-xs ants-header-btn-ghost px-2.5 py-1 rounded-lg font-mono">DB SQL</button>
+                <button id="btn-back-to-menu-info" class="ants-header-btn text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1 whitespace-nowrap">
                     <span>&lt; メニュー</span>
                 </button>
-                <button id="btn-logout-info" class="text-xs bg-gray-700 hover:bg-gray-600 px-2.5 py-1.5 rounded transition">ログアウト</button>
+                <button id="btn-logout-info" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap">ログアウト</button>
             </div>
         </header>
 
@@ -1901,20 +1968,20 @@
     <!-- ========================================== -->
     <!-- トレーニング（サーキット休憩管理タイマー） -->
     <!-- ========================================== -->
-    <div id="training-view" class="hidden min-h-screen bg-gray-100 flex flex-col">
+    <div id="training-view" class="hidden min-h-screen bg-[#F4F6FA] flex flex-col">
         <!-- 上部ヘッダー -->
-        <header class="bg-rose-800 text-white p-3 sm:p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
+        <header class="ants-header p-3 sm:p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
             <div class="flex items-center gap-2.5 min-w-0">
-                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-rose-700 bg-white shrink-0">
+                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-white/25 bg-white shrink-0">
                 <div class="min-w-0">
                     <h1 class="text-base md:text-xl font-bold leading-tight truncate">トレーニング</h1>
-                    <p class="text-[10px] md:text-xs text-rose-200 truncate">サーキット休憩管理タイマー</p>
+                    <p class="text-[11px] md:text-xs text-[#C7D2FE] truncate">サーキット休憩管理タイマー</p>
                 </div>
             </div>
             <div class="flex items-center space-x-2 shrink-0">
-                <span id="training-wakelock-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-900/70 text-rose-200 border border-rose-700">常時点灯OFF</span>
-                <button id="btn-back-to-menu-training" class="text-xs font-bold bg-rose-700 hover:bg-rose-600 px-2.5 py-1.5 rounded transition shadow-xs cursor-pointer">&lt; メニュー</button>
-                <button id="btn-logout-training" class="text-xs bg-gray-700 hover:bg-gray-600 px-2.5 py-1.5 rounded transition cursor-pointer">ログアウト</button>
+                <span id="training-wakelock-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-white border border-white/20">常時点灯OFF</span>
+                <button id="btn-back-to-menu-training" class="ants-header-btn text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-sm cursor-pointer whitespace-nowrap">&lt; メニュー</button>
+                <button id="btn-logout-training" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap">ログアウト</button>
             </div>
         </header>
 
@@ -2034,18 +2101,18 @@
     <!-- ========================================== -->
     <!-- 公開アンケート回答画面 (ゲスト回答対応)     -->
     <!-- ========================================== -->
-    <div id="survey-respond-view" class="hidden min-h-screen bg-gray-50 flex flex-col">
+    <div id="survey-respond-view" class="hidden min-h-screen bg-[#F4F6FA] flex flex-col">
         <!-- 上部ヘッダー -->
-        <header class="bg-teal-800 text-white p-4 shadow-md sticky top-0 z-40">
-            <div class="container mx-auto max-w-2xl flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 object-contain rounded-full border border-teal-600 bg-white">
-                    <div>
-                        <span class="text-xs text-teal-200 block font-bold">Arinko Ants</span>
-                        <h1 class="text-sm md:text-base font-bold leading-tight">オンライン出欠・注文アンケート</h1>
+        <header class="ants-header p-3.5 sm:p-4 shadow-md sticky top-0 z-40">
+            <div class="container mx-auto max-w-2xl flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 object-contain rounded-full border border-white/25 bg-white shrink-0">
+                    <div class="min-w-0">
+                        <span class="text-xs text-[#A7F3D0] block font-bold leading-tight">Arinko Ants</span>
+                        <h1 class="text-sm md:text-base font-bold leading-tight truncate">オンライン出欠・注文アンケート</h1>
                     </div>
                 </div>
-                <button id="btn-back-from-survey-respond" class="text-xs bg-teal-900 hover:bg-teal-700 px-3 py-1.5 rounded-lg border border-teal-700 transition cursor-pointer">
+                <button id="btn-back-from-survey-respond" class="ants-header-btn text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0">
                     戻る
                 </button>
             </div>

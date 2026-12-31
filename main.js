@@ -652,12 +652,12 @@ if (supabaseClient) {
                     let dashMenuBtn = document.getElementById('btn-app-dashboard');
                     if (canUseDashboard) {
                         if (!dashMenuBtn) {
-                            const menuContainer = document.getElementById('app-menu-view')?.querySelector('.space-y-3') || document.getElementById('app-menu-view')?.querySelector('.space-y-4') || document.getElementById('app-menu-view')?.querySelector('.grid');
+                            const menuContainer = document.getElementById('app-menu-list') || document.getElementById('app-menu-view')?.querySelector('.space-y-3') || document.getElementById('app-menu-view')?.querySelector('.space-y-4') || document.getElementById('app-menu-view')?.querySelector('.grid');
                             if (menuContainer) {
                                 dashMenuBtn = document.createElement('button');
                                 dashMenuBtn.id = 'btn-app-dashboard';
-                                dashMenuBtn.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-indigo-600 hover:bg-indigo-700 hover:shadow-lg text-white text-left';
-                                dashMenuBtn.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">📊</span><span>分析</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
+                                dashMenuBtn.className = 'ants-menu-card';
+                                dashMenuBtn.innerHTML = '<div class="flex items-center gap-3 min-w-0"><span class="ants-menu-card-icon" aria-hidden="true"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg></span><div class="min-w-0"><div class="text-sm sm:text-base font-bold text-[#111827] truncate">成績ダッシュボード</div><div class="text-xs text-[#5C6678] truncate">チーム・個人成績・詳細分析</div></div></div><span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>';
                                 dashMenuBtn.onclick = async () => { 
                                     await withLoading(initDashboardApp, 'ダッシュボードを準備中...'); 
                                     switchAuthScreen('dashboard-view'); 
@@ -701,12 +701,12 @@ if (supabaseClient) {
                         
                         // メインメニューに「ユーザー・グループ管理」ボタンを追加
                         if (!adminMenuBtn) {
-                            const menuContainer = document.getElementById('app-menu-view')?.querySelector('.space-y-3') || document.getElementById('app-menu-view')?.querySelector('.space-y-4') || document.getElementById('app-menu-view')?.querySelector('.grid');
+                            const menuContainer = document.getElementById('app-menu-list') || document.getElementById('app-menu-view')?.querySelector('.space-y-3') || document.getElementById('app-menu-view')?.querySelector('.space-y-4') || document.getElementById('app-menu-view')?.querySelector('.grid');
                             if (menuContainer) {
                                 adminMenuBtn = document.createElement('button');
                                 adminMenuBtn.id = 'btn-app-users-admin';
-                                adminMenuBtn.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-purple-600 hover:bg-purple-700 hover:shadow-lg text-white text-left order-last';
-                                adminMenuBtn.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">⚙️</span><span>管理者メニュー</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
+                                adminMenuBtn.className = 'ants-menu-card ants-menu-card--admin order-last';
+                                adminMenuBtn.innerHTML = '<div class="flex items-center gap-3 min-w-0"><span class="ants-menu-card-icon" aria-hidden="true"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09c-.658.003-1.25.396-1.51 1Z"/></svg></span><div class="min-w-0"><div class="text-sm sm:text-base font-bold text-[#111827] truncate">管理者メニュー</div><div class="text-xs text-[#5C6678] truncate">ユーザー・マスタ管理</div></div></div><span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>';
                                 adminMenuBtn.onclick = () => goToUsersAdmin();
                                 menuContainer.appendChild(adminMenuBtn);
                             }
@@ -1220,9 +1220,12 @@ async function initApp() {
         // Restore tab visibility
         updateHeaderTabsVisibility('dispatch');
         
-        navDispatch?.classList.add('text-blue-300'); navDispatch?.classList.remove('text-gray-400');
-        navMaster?.classList.remove('text-blue-300'); navMaster?.classList.add('text-gray-400');
-        document.getElementById('nav-users')?.classList.remove('text-blue-300');
+        navDispatch?.classList.add('font-bold', 'text-white', 'border-b-2', 'border-[#00A58B]');
+        navDispatch?.classList.remove('text-white/75', 'text-blue-300', 'text-gray-400');
+        navMaster?.classList.remove('font-bold', 'text-white', 'border-b-2', 'border-[#00A58B]', 'text-blue-300', 'text-gray-400');
+        navMaster?.classList.add('text-white/75');
+        document.getElementById('nav-users')?.classList.remove('text-white', 'border-b-2', 'border-[#00A58B]', 'text-blue-300', 'text-gray-400');
+        document.getElementById('nav-users')?.classList.add('text-white/75');
         pushHistoryState('app-view', 'dispatch');
         await reloadDispatchData();
     });
@@ -1234,9 +1237,12 @@ async function initApp() {
         // Restore tab visibility
         updateHeaderTabsVisibility('master');
         
-        navMaster?.classList.add('text-blue-300'); navMaster?.classList.remove('text-gray-400');
-        navDispatch?.classList.remove('text-blue-300'); navDispatch?.classList.add('text-gray-400');
-        document.getElementById('nav-users')?.classList.remove('text-blue-300');
+        navMaster?.classList.add('font-bold', 'text-white', 'border-b-2', 'border-[#00A58B]');
+        navMaster?.classList.remove('text-white/75', 'text-blue-300', 'text-gray-400');
+        navDispatch?.classList.remove('font-bold', 'text-white', 'border-b-2', 'border-[#00A58B]', 'text-blue-300', 'text-gray-400');
+        navDispatch?.classList.add('text-white/75');
+        document.getElementById('nav-users')?.classList.remove('text-white', 'border-b-2', 'border-[#00A58B]', 'text-blue-300', 'text-gray-400');
+        document.getElementById('nav-users')?.classList.add('text-white/75');
         pushHistoryState('app-view', 'master');
         await fetchAndRenderMasterData();
         loadLogs(); // マスター画面を開いた時にログも読み込む
@@ -1279,10 +1285,12 @@ async function handleNavUsers() {
     
     updateHeaderTabsVisibility('users');
     
-    document.getElementById('nav-users').classList.add('text-blue-300');
-    document.getElementById('nav-users').classList.remove('text-gray-400');
-    document.getElementById('nav-dispatch').classList.remove('text-blue-300');
-    document.getElementById('nav-master').classList.remove('text-blue-300');
+    document.getElementById('nav-users').classList.add('font-bold', 'text-white', 'border-b-2', 'border-[#00A58B]');
+    document.getElementById('nav-users').classList.remove('text-white/75', 'text-blue-300', 'text-gray-400');
+    document.getElementById('nav-dispatch').classList.remove('font-bold', 'text-white', 'border-b-2', 'border-[#00A58B]', 'text-blue-300', 'text-gray-400');
+    document.getElementById('nav-dispatch').classList.add('text-white/75');
+    document.getElementById('nav-master').classList.remove('font-bold', 'text-white', 'border-b-2', 'border-[#00A58B]', 'text-blue-300', 'text-gray-400');
+    document.getElementById('nav-master').classList.add('text-white/75');
     
     pushHistoryState('app-view', 'users');
     await loadAdminUsersData();
