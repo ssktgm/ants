@@ -523,3 +523,31 @@ input:disabled + .sim-slider {
 .training-go-flash {
   animation: trainingGoFlash 1.4s ease-out;
 }
+
+/* ==========================================
+   成績ダッシュボード スマホ最適化スタイル
+   ========================================== */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.dash-table th,
+.dash-table td {
+  white-space: nowrap;
+}
+
+.dash-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.12);
+}
+
+thead .dash-sticky-col {
+  z-index: 20;
+}
