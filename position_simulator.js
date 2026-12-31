@@ -21,13 +21,25 @@ if (SUPABASE_URL && SUPABASE_ANON_KEY) {
 }
 
 // 状態管理
+const MAX_EDH_COUNT = 11; // 9 + 11 = 最大20人打ち
 let teams = []; // [{ id, name }]
 let currentTeamId = 'team_default';
-let templates = []; // [{ id, name, mode, basePositions, battingOrder }]
+let templates = []; // [{ id, name, ruleMode, edhCount, mode, basePositions, battingOrder }]
 let players = []; // { id, name, number, teamId }
-let patterns = []; // { id, name, teamId, mode (9:DHなし, 10:DHあり), basePositions: { p: playerId, ... }, customSubstitutions: [], battingOrder: { 1: playerId, ... }, headerInfo: { date, tournament, ... } }
+let patterns = []; // { id, name, teamId, ruleMode ('normal'|'dh'|'edh'), edhCount, mode, basePositions, customSubstitutions, battingOrder, headerInfo }
 let currentPatternId = '';
 let tempPattern = null;
+let currentRuleMode = 'normal'; // 'normal' | 'dh' | 'edh'
+let currentEdhCount = 1;
+let isSimListenersInitialized = false;
+let pickerTargetPos = null;
+let toastTimer = null;
+
+function clampEdhCount(val) {
+    const n = Math.floor(Number(val));
+    if (!Number.isFinite(n) || n < 1) return 1;
+    return Math.min(MAX_EDH_COUNT, n);
+}
 
 function getCurrentTeam() {
     return teams.find(t => t.id === currentTeamId) || teams[0] || { id: 'team_default', name: 'ありんこアントス (A軍)' };
@@ -44,7 +56,9 @@ function getTempPattern() {
             id: '',
             name: '新規配置データ',
             teamId: currentTeamId,
-            mode: simulatorMode,
+            ruleMode: currentRuleMode,
+            edhCount: currentEdhCount,
+            mode: getLegacyModeNumber(currentRuleMode, currentEdhCount),
             basePositions: {},
             customSubstitutions: [],
             battingOrder: {},
@@ -72,7 +86,7 @@ function getCurrentPattern() {
 let activeTab = 'setup';
 let selectedPlayerId = null;
 let selectedSourcePos = null;
-let simulatorMode = 9; // 9: DH制なし, 10: DH制あり
+let simulatorMode = 9; // 互換用数値 (9: 通常, 10: DH制, 10+: EDH制)
 
 // 守備位置の日本語ラベル
 const POSITION_LABELS = {
@@ -86,6 +100,19 @@ const POSITION_LABELS = {
     cf: '中堅手',
     rf: '右翼手',
     dh: '指名打者'
+};
+
+// 守備位置の短縮ラベル（クイック入力用）
+const POSITION_SHORT_LABELS = {
+    p: '投',
+    c: '捕',
+    '1b': '一',
+    '2b': '二',
+    '3b': '三',
+    ss: '遊',
+    lf: '左',
+    cf: '中',
+    rf: '右'
 };
 
 // 守備番号 (スコアブック・アナウンス用)
@@ -114,12 +141,122 @@ const NUMBER_TO_POSITION = {
     '9': 'rf',
     '10': 'dh',
     'd': 'dh',
-    'dh': 'dh',
-    'DH': 'dh'
+    'dh': 'dh'
 };
 
 const POSITIONS_9 = ['p', 'c', '1b', '2b', '3b', 'ss', 'lf', 'cf', 'rf'];
 const POSITIONS_DH = ['p', 'c', '1b', '2b', '3b', 'ss', 'lf', 'cf', 'rf', 'dh'];
+const BATTING_POSITIONS_DH = ['c', '1b', '2b', '3b', 'ss', 'lf', 'cf', 'rf', 'dh'];
+
+function getLegacyModeNumber(ruleMode, edhCount = currentEdhCount) {
+    if (ruleMode === 'dh') return 10;
+    if (ruleMode === 'edh') return 9 + clampEdhCount(edhCount);
+    return 9;
+}
+
+function getEdhKeys(edhCount = currentEdhCount) {
+    const count = clampEdhCount(edhCount);
+    const keys = [];
+    for (let i = 1; i <= count; i++) {
+        keys.push(`edh${i}`);
+    }
+    return keys;
+}
+
+function getActivePositions(ruleMode = currentRuleMode, edhCount = currentEdhCount) {
+    if (ruleMode === 'dh') return POSITIONS_DH;
+    if (ruleMode === 'edh') return [...POSITIONS_9, ...getEdhKeys(edhCount)];
+    return POSITIONS_9;
+}
+
+function getBattingPositions(ruleMode = currentRuleMode, edhCount = currentEdhCount) {
+    if (ruleMode === 'dh') return BATTING_POSITIONS_DH;
+    if (ruleMode === 'edh') return [...POSITIONS_9, ...getEdhKeys(edhCount)];
+    return POSITIONS_9;
+}
+
+function getPositionLabel(pos, edhCount = currentEdhCount) {
+    if (POSITION_LABELS[pos]) return POSITION_LABELS[pos];
+    const match = /^edh(\d+)$/i.exec(String(pos || ''));
+    if (match) {
+        const n = parseInt(match[1], 10);
+        return (clampEdhCount(edhCount) === 1 && n === 1) ? 'EDH' : `EDH${n}`;
+    }
+    return String(pos || '');
+}
+
+function getPositionNumber(pos, edhCount = currentEdhCount) {
+    if (POSITION_NUMBERS[pos]) return POSITION_NUMBERS[pos];
+    const match = /^edh(\d+)$/i.exec(String(pos || ''));
+    if (match) {
+        const n = parseInt(match[1], 10);
+        return (clampEdhCount(edhCount) === 1 && n === 1) ? 'EDH' : `EDH${n}`;
+    }
+    return String(pos || '');
+}
+
+function parsePositionToken(token) {
+    const normalized = String(token || '').trim().toLowerCase();
+    if (!normalized) return null;
+    if (NUMBER_TO_POSITION[normalized]) return NUMBER_TO_POSITION[normalized];
+    if (normalized === 'edh') return 'edh1';
+    const match = /^edh(\d+)$/.exec(normalized);
+    if (match) {
+        const n = parseInt(match[1], 10);
+        if (n >= 1 && n <= MAX_EDH_COUNT) return `edh${n}`;
+    }
+    return null;
+}
+
+function getRuleModeLabel(ruleMode = currentRuleMode, edhCount = currentEdhCount) {
+    if (ruleMode === 'dh') return 'DH制 (打順9人+投手)';
+    if (ruleMode === 'edh') return `EDH制 (${9 + clampEdhCount(edhCount)}人打ち)`;
+    return '通常 (9人制)';
+}
+
+function applySubstitutionRule(positionsMap, rule, activePositions) {
+    if (!positionsMap || !rule || !rule.details) return;
+    if (rule.type === 'swap') {
+        const { pos1, pos2 } = rule.details;
+        if (activePositions.includes(pos1) && activePositions.includes(pos2)) {
+            const temp = positionsMap[pos1];
+            positionsMap[pos1] = positionsMap[pos2];
+            positionsMap[pos2] = temp;
+        }
+    } else if (rule.type === 'sub') {
+        const { outPlayerId, inPlayerId, pos } = rule.details;
+        if (outPlayerId) {
+            const posKey = Object.keys(positionsMap).find(k => activePositions.includes(k) && positionsMap[k] === outPlayerId);
+            if (posKey) {
+                positionsMap[posKey] = inPlayerId;
+            }
+        } else if (pos && activePositions.includes(pos)) {
+            positionsMap[pos] = inPlayerId;
+        }
+    } else if (rule.type === 'rotation') {
+        const keys = rule.details.positions || [];
+        const validKeys = keys.filter(k => activePositions.includes(k));
+        if (validKeys.length > 1) {
+            const originalVals = validKeys.map(k => positionsMap[k]);
+            for (let i = 0; i < validKeys.length; i++) {
+                const prevVal = originalVals[(i - 1 + validKeys.length) % validKeys.length];
+                positionsMap[validKeys[i]] = prevVal;
+            }
+        }
+    }
+}
+
+function showToast(message, isError = false) {
+    const el = document.getElementById('sim-toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.remove('hidden', 'bg-gray-900/95', 'bg-red-700/95');
+    el.classList.add(isError ? 'bg-red-700/95' : 'bg-gray-900/95');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+    }, 2500);
+}
 
 /**
  * 初期化関数
@@ -139,12 +276,18 @@ export async function initPositionSimulator() {
             if (select) select.value = currentPatternId;
             const pattern = getCurrentPattern();
             if (pattern) {
-                simulatorMode = pattern.mode || 9;
+                currentRuleMode = pattern.ruleMode || 'normal';
+                currentEdhCount = clampEdhCount(pattern.edhCount || 1);
+                simulatorMode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
                 if (pattern.teamId && teams.some(t => t.id === pattern.teamId)) {
                     currentTeamId = pattern.teamId;
                     renderTeamSelect();
                 }
             }
+        } else {
+            currentRuleMode = 'normal';
+            currentEdhCount = 1;
+            simulatorMode = 9;
         }
         
         updateModeUI();
@@ -167,10 +310,34 @@ function sanitizePattern(pat) {
     if (!pat.battingOrder) pat.battingOrder = {};
     if (!pat.headerInfo) pat.headerInfo = {};
     if (!pat.teamId) pat.teamId = pat.headerInfo.teamId || 'team_default';
-    if (pat.mode === undefined) pat.mode = 9;
     if (!pat.playerSnapshots) {
         pat.playerSnapshots = pat.headerInfo.playerSnapshots || {};
     }
+
+    let maxEdhKeyNum = 0;
+    Object.keys(pat.basePositions).forEach(k => {
+        const match = /^edh(\d+)$/i.exec(k);
+        if (match && pat.basePositions[k]) {
+            const n = parseInt(match[1], 10);
+            if (n > maxEdhKeyNum) maxEdhKeyNum = n;
+        }
+    });
+
+    const explicitRuleMode = pat.ruleMode || pat.headerInfo.ruleMode;
+    if (explicitRuleMode === 'normal' || explicitRuleMode === 'dh' || explicitRuleMode === 'edh') {
+        pat.ruleMode = explicitRuleMode;
+    } else if (pat.has_dh === true || pat.mode === 10) {
+        pat.ruleMode = 'dh';
+    } else if (maxEdhKeyNum > 0) {
+        pat.ruleMode = 'edh';
+    } else {
+        pat.ruleMode = 'normal';
+    }
+
+    const rawEdhCount = pat.edhCount ?? pat.headerInfo.edhCount ?? 1;
+    pat.edhCount = clampEdhCount(Math.max(clampEdhCount(rawEdhCount), maxEdhKeyNum));
+    pat.mode = getLegacyModeNumber(pat.ruleMode, pat.edhCount);
+
     return pat;
 }
 
@@ -287,7 +454,10 @@ async function loadData() {
                     id: p.id,
                     name: p.name,
                     teamId: p.header_info?.teamId || 'team_default',
+                    has_dh: p.has_dh,
                     mode: p.has_dh ? 10 : 9,
+                    ruleMode: p.header_info?.ruleMode,
+                    edhCount: p.header_info?.edhCount,
                     basePositions: p.base_positions || {},
                     customSubstitutions: p.custom_substitutions || [],
                     battingOrder: p.batting_order || {},
@@ -423,17 +593,21 @@ async function syncPatternToDB(pattern, isDelete = false) {
         if (isDelete) {
             res = await supabaseClient.from('sim_patterns').delete().eq('id', pattern.id);
         } else {
+            sanitizePattern(pattern);
             const playerSnapshots = buildPlayerSnapshots(pattern);
             pattern.playerSnapshots = playerSnapshots;
             const headerInfo = { 
                 ...(pattern.headerInfo || {}), 
                 teamId: pattern.teamId || currentTeamId,
+                ruleMode: pattern.ruleMode,
+                edhCount: pattern.edhCount,
                 playerSnapshots: playerSnapshots
             };
+            pattern.headerInfo = headerInfo;
             res = await supabaseClient.from('sim_patterns').upsert({
                 id: pattern.id,
                 name: pattern.name,
-                has_dh: pattern.mode === 10,
+                has_dh: pattern.ruleMode !== 'normal',
                 base_positions: pattern.basePositions,
                 custom_substitutions: pattern.customSubstitutions,
                 batting_order: pattern.battingOrder || {},
@@ -524,31 +698,45 @@ function renderTemplateSelects() {
 /**
  * 新規パターンの作成
  */
-async function createNewPattern(name = '', teamId = null, templateId = null, mode = null) {
+async function createNewPattern(name = '', teamId = null, templateId = null, ruleMode = null, edhCount = null) {
     const id = 'pat_' + Date.now();
     const targetTeamId = teamId || currentTeamId;
     const teamObj = teams.find(t => t.id === targetTeamId) || getCurrentTeam();
     
     let basePos = {};
     let battOrd = {};
-    let targetMode = mode !== null ? mode : simulatorMode;
+    let targetRuleMode = (ruleMode === 'normal' || ruleMode === 'dh' || ruleMode === 'edh') ? ruleMode : currentRuleMode;
+    let targetEdhCount = edhCount !== null ? clampEdhCount(edhCount) : currentEdhCount;
     
     if (templateId) {
         const tmpl = templates.find(t => t.id === templateId);
         if (tmpl) {
             basePos = JSON.parse(JSON.stringify(tmpl.basePositions || {}));
             battOrd = JSON.parse(JSON.stringify(tmpl.battingOrder || {}));
-            targetMode = tmpl.mode || targetMode;
+            if (tmpl.ruleMode === 'normal' || tmpl.ruleMode === 'dh' || tmpl.ruleMode === 'edh') {
+                targetRuleMode = tmpl.ruleMode;
+            } else if (tmpl.mode === 10) {
+                targetRuleMode = 'dh';
+            } else if (tmpl.mode === 9) {
+                targetRuleMode = 'normal';
+            }
+            if (tmpl.edhCount) {
+                targetEdhCount = clampEdhCount(tmpl.edhCount);
+            }
         }
     }
     
-    simulatorMode = targetMode;
+    currentRuleMode = targetRuleMode;
+    currentEdhCount = targetEdhCount;
+    simulatorMode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
     currentTeamId = targetTeamId;
     
-    const newPat = {
+    const newPat = sanitizePattern({
         id: id,
         name: name || '新規データ',
         teamId: targetTeamId,
+        ruleMode: currentRuleMode,
+        edhCount: currentEdhCount,
         mode: simulatorMode,
         basePositions: basePos,
         customSubstitutions: [],
@@ -563,9 +751,11 @@ async function createNewPattern(name = '', teamId = null, templateId = null, mod
             captain: '',
             scorer: '',
             stadium: '',
-            time: ''
+            time: '',
+            ruleMode: currentRuleMode,
+            edhCount: currentEdhCount
         }
-    };
+    });
     
     patterns.unshift(newPat);
     currentPatternId = id;
@@ -601,15 +791,143 @@ function updatePatternSelectOptions() {
 }
 
 function updateModeUI() {
-    const btn9 = document.getElementById('btn-sim-mode-9');
-    const btn10 = document.getElementById('btn-sim-mode-10');
-    
-    if (simulatorMode === 9) {
-        btn9.className = 'px-3 py-1.5 text-xs font-bold bg-amber-600 text-white transition';
-        btn10.className = 'px-3 py-1.5 text-xs font-bold bg-white text-gray-700 border-l hover:bg-gray-50 transition';
+    const btnNormal = document.getElementById('btn-sim-mode-normal');
+    const btnDh = document.getElementById('btn-sim-mode-dh');
+    const btnEdh = document.getElementById('btn-sim-mode-edh');
+    const edhBar = document.getElementById('sim-edh-count-bar');
+    const edhLabel = document.getElementById('sim-edh-count-label');
+    const btnDec = document.getElementById('btn-edh-dec');
+    const btnInc = document.getElementById('btn-edh-inc');
+    const btnDecInline = document.getElementById('btn-edh-dec-inline');
+    const btnIncInline = document.getElementById('btn-edh-inc-inline');
+
+    const activeCls = 'px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-amber-600 text-white transition whitespace-nowrap';
+    const inactiveCls = 'px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-white text-gray-700 hover:bg-gray-50 transition whitespace-nowrap';
+    const borderL = ' border-l border-gray-300';
+
+    if (btnNormal) btnNormal.className = currentRuleMode === 'normal' ? activeCls : inactiveCls;
+    if (btnDh) btnDh.className = (currentRuleMode === 'dh' ? activeCls : inactiveCls) + borderL;
+    if (btnEdh) btnEdh.className = (currentRuleMode === 'edh' ? activeCls : inactiveCls) + borderL;
+
+    if (edhBar) {
+        if (currentRuleMode === 'edh') edhBar.classList.remove('hidden');
+        else edhBar.classList.add('hidden');
+    }
+    if (edhLabel) {
+        const count = clampEdhCount(currentEdhCount);
+        edhLabel.textContent = `${count}人 (計${9 + count}人打ち)`;
+    }
+    const atMin = currentEdhCount <= 1;
+    const atMax = currentEdhCount >= MAX_EDH_COUNT;
+    [btnDec, btnDecInline].forEach(b => { if (b) b.disabled = atMin; });
+    [btnInc, btnIncInline].forEach(b => { if (b) b.disabled = atMax; });
+}
+
+/**
+ * 試合形式（通常 / DH制 / EDH制）の切替
+ */
+async function handleChangeRuleMode(newMode) {
+    if (newMode !== 'normal' && newMode !== 'dh' && newMode !== 'edh') return;
+    if (newMode === currentRuleMode) return;
+
+    const prevMode = currentRuleMode;
+    const pat = getCurrentPattern();
+    currentRuleMode = newMode;
+
+    if (pat) {
+        if (!pat.basePositions) pat.basePositions = {};
+        if (prevMode === 'dh' && newMode === 'edh') {
+            if (pat.basePositions.dh && !pat.basePositions.edh1) {
+                pat.basePositions.edh1 = pat.basePositions.dh;
+                delete pat.basePositions.dh;
+            }
+        } else if (prevMode === 'edh' && newMode === 'dh') {
+            if (pat.basePositions.edh1 && !pat.basePositions.dh) {
+                pat.basePositions.dh = pat.basePositions.edh1;
+                delete pat.basePositions.edh1;
+            }
+        }
+        pat.ruleMode = currentRuleMode;
+        pat.edhCount = currentEdhCount;
+        pat.mode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
+        simulatorMode = pat.mode;
+        assignDefaultBattingOrder(pat);
+        await autoSavePattern(pat);
     } else {
-        btn9.className = 'px-3 py-1.5 text-xs font-bold bg-white text-gray-700 transition';
-        btn10.className = 'px-3 py-1.5 text-xs font-bold bg-amber-600 text-white border-l hover:bg-gray-50 transition';
+        simulatorMode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
+    }
+
+    selectedPlayerId = null;
+    selectedSourcePos = null;
+    updateModeUI();
+    initRuleFormSelects();
+    renderSimulator();
+    showToast(`試合形式を「${getRuleModeLabel(currentRuleMode, currentEdhCount)}」に切り替えました`);
+}
+
+/**
+ * EDH人数の変更
+ */
+async function handleChangeEdhCount(newCount) {
+    const clamped = clampEdhCount(newCount);
+    if (clamped === currentEdhCount) return;
+
+    const pat = getCurrentPattern();
+    if (clamped < currentEdhCount && pat && pat.basePositions) {
+        const assignedToRemove = [];
+        for (let k = clamped + 1; k <= currentEdhCount; k++) {
+            const key = `edh${k}`;
+            if (pat.basePositions[key]) {
+                const info = getPlayerInfo(pat.basePositions[key], pat);
+                assignedToRemove.push({ key, name: info ? info.name : key });
+            }
+        }
+        if (assignedToRemove.length > 0) {
+            const names = assignedToRemove.map(a => a.name).join('、');
+            if (!confirm(`EDH人数を${clamped}人に減らしますか？\n配置済みの ${assignedToRemove.length}名（${names}）はベンチに戻ります。`)) {
+                return;
+            }
+        }
+        for (let k = clamped + 1; k <= currentEdhCount; k++) {
+            delete pat.basePositions[`edh${k}`];
+        }
+    }
+
+    currentEdhCount = clamped;
+    simulatorMode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
+
+    if (pat) {
+        pat.edhCount = clamped;
+        pat.mode = simulatorMode;
+        assignDefaultBattingOrder(pat);
+        await autoSavePattern(pat);
+    }
+
+    updateModeUI();
+    initRuleFormSelects();
+    renderSimulator();
+}
+
+/**
+ * ワンタップ全員打ち
+ */
+async function handleSetEdhAll() {
+    const teamPlayers = getPlayersForCurrentTeam();
+    if (teamPlayers.length < 10) {
+        showToast('全員打ちにするには10人以上の選手登録が必要です。', true);
+        return;
+    }
+    const rawTarget = teamPlayers.length - 9;
+    const target = clampEdhCount(rawTarget);
+    if (target === currentEdhCount) {
+        showToast(`すでに${9 + target}人打ちです`);
+        return;
+    }
+    await handleChangeEdhCount(target);
+    if (rawTarget > MAX_EDH_COUNT) {
+        showToast(`上限の${9 + target}人打ち（EDH${target}人）に設定しました`);
+    } else {
+        showToast(`全員打ち（計${9 + target}人）に設定しました`);
     }
 }
 
@@ -618,7 +936,7 @@ function updateModeUI() {
  */
 function getPositionsToDraw(pattern) {
     const currentPositions = { ...(pattern.basePositions || {}) };
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+    const activePositions = getActivePositions(pattern.ruleMode || currentRuleMode, pattern.edhCount || currentEdhCount);
     
     Object.keys(currentPositions).forEach(k => {
         if (!activePositions.includes(k)) {
@@ -627,36 +945,8 @@ function getPositionsToDraw(pattern) {
     });
     
     const activeSubs = (pattern.customSubstitutions || []).filter(s => s.active);
-    
     activeSubs.forEach(sub => {
-        if (sub.type === 'swap') {
-            const { pos1, pos2 } = sub.details;
-            if (activePositions.includes(pos1) && activePositions.includes(pos2)) {
-                const temp = currentPositions[pos1];
-                currentPositions[pos1] = currentPositions[pos2];
-                currentPositions[pos2] = temp;
-            }
-        } else if (sub.type === 'sub') {
-            const { outPlayerId, inPlayerId, pos } = sub.details;
-            if (outPlayerId) {
-                const posKey = Object.keys(currentPositions).find(k => currentPositions[k] === outPlayerId);
-                if (posKey) {
-                    currentPositions[posKey] = inPlayerId;
-                }
-            } else if (pos && activePositions.includes(pos)) {
-                currentPositions[pos] = inPlayerId;
-            }
-        } else if (sub.type === 'rotation') {
-            const keys = sub.details.positions;
-            const validKeys = keys.filter(k => activePositions.includes(k));
-            if (validKeys.length > 1) {
-                const originalVals = validKeys.map(k => currentPositions[k]);
-                for (let i = 0; i < validKeys.length; i++) {
-                    const prevVal = originalVals[(i - 1 + validKeys.length) % validKeys.length];
-                    currentPositions[validKeys[i]] = prevVal;
-                }
-            }
-        }
+        applySubstitutionRule(currentPositions, sub, activePositions);
     });
     
     return currentPositions;
@@ -684,26 +974,30 @@ function getRetiredPlayerIds(pattern) {
 function assignDefaultBattingOrder(pattern) {
     if (!pattern.battingOrder) pattern.battingOrder = {};
     
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+    const ruleMode = pattern.ruleMode || currentRuleMode;
+    const edhCount = pattern.edhCount || currentEdhCount;
+    const battingPositions = getBattingPositions(ruleMode, edhCount);
+    const maxOrder = battingPositions.length;
     const base = pattern.basePositions || {};
     
-    // 現在スタメンとして配置されている選手IDの集合
+    // 打順対象のスタメン選手ID集合（DH制時は投手 p を除外）
     const currentLineupPlayerIds = new Set();
-    activePositions.forEach(pos => {
+    battingPositions.forEach(pos => {
         if (base[pos]) {
             currentLineupPlayerIds.add(base[pos]);
         }
     });
     
-    // 1. スタメンから外れた選手を打順から削除
-    Object.keys(pattern.battingOrder).forEach(ord => {
-        const pId = pattern.battingOrder[ord];
-        if (!currentLineupPlayerIds.has(pId)) {
-            delete pattern.battingOrder[ord];
+    // 1. 打順範囲外・対象外の選手を打順から削除
+    Object.keys(pattern.battingOrder).forEach(ordKey => {
+        const ordNum = parseInt(ordKey, 10);
+        const pId = pattern.battingOrder[ordKey];
+        if (!Number.isFinite(ordNum) || ordNum < 1 || ordNum > maxOrder || !currentLineupPlayerIds.has(pId)) {
+            delete pattern.battingOrder[ordKey];
         }
     });
     
-    // 2. 打順がまだ決まっていないスタメン選手を抽出
+    // 2. 打順がまだ決まっていない打順対象選手を抽出
     const assignedPlayerIds = new Set(Object.values(pattern.battingOrder));
     const unassignedPlayerIds = [];
     currentLineupPlayerIds.forEach(pId => {
@@ -713,7 +1007,6 @@ function assignDefaultBattingOrder(pattern) {
     });
     
     // 3. 空いている打順番号に順次割り当て
-    const maxOrder = activePositions.length;
     for (let ord = 1; ord <= maxOrder; ord++) {
         if (unassignedPlayerIds.length === 0) break;
         if (!pattern.battingOrder[ord]) {
@@ -721,6 +1014,33 @@ function assignDefaultBattingOrder(pattern) {
             pattern.battingOrder[ord] = nextPlayerId;
         }
     }
+}
+
+/**
+ * 選択中ガイドバナーの描画
+ */
+function renderSelectionBanner() {
+    const banner = document.getElementById('sim-selection-banner');
+    const textEl = document.getElementById('sim-selection-banner-text');
+    if (!banner || !textEl) return;
+
+    if (!selectedPlayerId) {
+        banner.classList.add('hidden');
+        textEl.textContent = '';
+        return;
+    }
+
+    const player = getPlayerInfo(selectedPlayerId);
+    const numLabel = (player && player.number) ? `#${player.number} ` : '';
+    const pName = player ? player.name : '選手';
+
+    if (selectedSourcePos === 'players-list' || selectedSourcePos === 'bench') {
+        textEl.textContent = `選択中: ${numLabel}${pName} — 配置先のポジション枠をタップしてください`;
+    } else {
+        const posLabel = getPositionLabel(selectedSourcePos);
+        textEl.textContent = `入替元: ${posLabel} (${numLabel}${pName}) — 入替先の枠をタップしてください`;
+    }
+    banner.classList.remove('hidden');
 }
 
 /**
@@ -757,6 +1077,9 @@ function renderSimulator() {
     
     // 8. アナウンスログの描画
     renderAnnouncementLogs(currentPattern);
+
+    // 9. 選択中ガイドバナーの描画
+    renderSelectionBanner();
 }
 
 /**
@@ -854,44 +1177,106 @@ function renderBenchList(assignedPlayerIds, retiredPlayerIds) {
 }
 
 /**
- * グラウンド上のポジションスロットの描画
+ * グラウンド上のポジションスロットおよび DH/EDH スロットの描画
  */
 function renderFieldPositions(drawPositions, currentPattern) {
     const container = document.getElementById('sim-field-positions');
     if (!container) return;
     
     container.innerHTML = '';
-    
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
-    
-    activePositions.forEach(pos => {
+
+    const ruleMode = currentPattern.ruleMode || currentRuleMode;
+    const edhCount = currentPattern.edhCount || currentEdhCount;
+    const battingPositions = getBattingPositions(ruleMode, edhCount);
+    const maxOrder = battingPositions.length;
+    const base = currentPattern.basePositions || {};
+
+    // 打順逆引きマップ（基本配置の選手ID -> 打順番号）
+    const playerToOrder = {};
+    for (let ord = 1; ord <= maxOrder; ord++) {
+        const pId = currentPattern.battingOrder?.[ord];
+        if (pId) playerToOrder[pId] = ord;
+    }
+
+    const buildBadgeHtml = (pos) => {
+        if (ruleMode === 'dh' && pos === 'p') {
+            return `<span class="sim-pos-order-badge defense-only">守専</span>`;
+        }
+        const basePlayerId = base[pos];
+        const ordNum = basePlayerId ? playerToOrder[basePlayerId] : null;
+        if (ordNum) {
+            return `<span class="sim-pos-order-badge">${ordNum}番</span>`;
+        }
+        return '';
+    };
+
+    const createSlotElement = (pos, isExtra = false) => {
         const playerId = drawPositions[pos];
         const player = getPlayerInfo(playerId, currentPattern);
-        
-        const isChanged = (currentPattern.basePositions || {})[pos] !== playerId && playerId;
+        const isChanged = base[pos] !== playerId && playerId;
         const isSelected = selectedPlayerId && selectedSourcePos === pos;
-        
+
         const slot = document.createElement('div');
-        slot.className = `sim-pos-slot pos-${pos} ${isSelected ? 'swap-selected' : ''}`;
+        slot.className = isExtra
+            ? `sim-extra-slot ${isSelected ? 'swap-selected' : ''}`
+            : `sim-pos-slot pos-${pos} ${isSelected ? 'swap-selected' : ''}`;
         slot.setAttribute('data-position', pos);
-        
+
         slot.addEventListener('dragover', handleDragOver);
         slot.addEventListener('dragleave', handleDragLeave);
         slot.addEventListener('drop', handleDrop);
         slot.addEventListener('click', () => {
             handleFieldSlotClick(pos);
         });
-        
+
         const numLabel = (player && player.number) ? `#${player.number} ` : '';
         slot.innerHTML = `
-            <div class="sim-pos-title">${POSITION_LABELS[pos]}</div>
+            ${buildBadgeHtml(pos)}
+            <div class="sim-pos-title">${escapeHTML(getPositionLabel(pos, edhCount))}</div>
             <div class="sim-pos-player ${isChanged ? 'player-changed' : ''}">
-                ${player ? numLabel + escapeHTML(player.name) : '<span class="text-gray-300 text-xs font-normal">未配置</span>'}
+                ${player ? numLabel + escapeHTML(player.name) : '<span class="text-gray-300 text-[10px] sm:text-xs font-normal">未配置</span>'}
             </div>
         `;
-        
-        container.appendChild(slot);
+        return slot;
+    };
+
+    // グラウンド内9守備位置
+    POSITIONS_9.forEach(pos => {
+        container.appendChild(createSlotElement(pos, false));
     });
+
+    // グラウンド下の DH / EDH 専用エリア
+    const extraArea = document.getElementById('sim-extra-positions-area');
+    const extraTitle = document.getElementById('sim-extra-positions-title');
+    const extraNote = document.getElementById('sim-extra-positions-note');
+    const extraEdhControls = document.getElementById('sim-extra-edh-controls');
+    const extraSlots = document.getElementById('sim-extra-positions-slots');
+
+    if (extraArea && extraSlots) {
+        extraSlots.innerHTML = '';
+        if (ruleMode === 'normal') {
+            extraArea.classList.add('hidden');
+        } else if (ruleMode === 'dh') {
+            extraArea.classList.remove('hidden');
+            if (extraTitle) extraTitle.textContent = '指名打者 (DH)';
+            if (extraNote) extraNote.textContent = '※投手は守備専任（打順外）';
+            if (extraEdhControls) extraEdhControls.classList.add('hidden');
+            extraSlots.className = 'flex justify-center';
+            const dhCard = createSlotElement('dh', true);
+            dhCard.classList.add('w-full', 'max-w-[180px]');
+            extraSlots.appendChild(dhCard);
+        } else {
+            extraArea.classList.remove('hidden');
+            const edhKeys = getEdhKeys(edhCount);
+            if (extraTitle) extraTitle.textContent = `特別指名打者 (EDH: ${edhKeys.length}枠)`;
+            if (extraNote) extraNote.textContent = `計${9 + edhKeys.length}人打ち（全員打順に入ります）`;
+            if (extraEdhControls) extraEdhControls.classList.remove('hidden');
+            extraSlots.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2';
+            edhKeys.forEach(key => {
+                extraSlots.appendChild(createSlotElement(key, true));
+            });
+        }
+    }
 }
 
 /**
@@ -903,13 +1288,15 @@ function renderBattingOrderList(pattern) {
     
     container.innerHTML = '';
     
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
-    const maxOrder = activePositions.length;
+    const ruleMode = pattern.ruleMode || currentRuleMode;
+    const edhCount = pattern.edhCount || currentEdhCount;
+    const battingPositions = getBattingPositions(ruleMode, edhCount);
+    const maxOrder = battingPositions.length;
     const base = pattern.basePositions || {};
     
-    // 現在スタメンとして配置されている選手とポジションの逆引きマップを作成
+    // 打順対象スタメン選手とポジションの逆引きマップ
     const playerToPos = {};
-    activePositions.forEach(pos => {
+    battingPositions.forEach(pos => {
         const pId = base[pos];
         if (pId) {
             playerToPos[pId] = pos;
@@ -922,27 +1309,29 @@ function renderBattingOrderList(pattern) {
         const player = playerId ? getPlayerInfo(playerId, pattern) : null;
         
         const pos = player ? playerToPos[player.id] : null;
-        const posLabel = pos ? POSITION_LABELS[pos] : '未配置';
+        const posLabel = pos ? getPositionLabel(pos, edhCount) : '未配置';
         
         const row = document.createElement('div');
         if (player) {
-            row.className = 'flex items-center justify-between bg-amber-50/50 border border-amber-100 rounded-lg p-2 text-xs transition-colors duration-150';
+            row.className = 'flex items-center justify-between gap-2 bg-amber-50/50 border border-amber-100 rounded-lg p-2 text-xs transition-colors duration-150';
         } else {
-            row.className = 'flex items-center justify-between bg-gray-50/50 border border-dashed border-gray-200 rounded-lg p-2 text-xs text-gray-400 transition-colors duration-150';
+            row.className = 'flex items-center justify-between gap-2 bg-gray-50/50 border border-dashed border-gray-200 rounded-lg p-2 text-xs text-gray-400 transition-colors duration-150';
         }
         
-        // 矢印ボタンエリア
+        // 矢印ボタンエリア（スマホタップ配慮サイズ）
         const btnContainer = document.createElement('div');
         btnContainer.className = 'flex items-center gap-1 shrink-0';
         
         const btnUp = document.createElement('button');
-        btnUp.className = 'px-2 py-1 bg-amber-100 hover:bg-amber-200 disabled:opacity-30 disabled:cursor-not-allowed text-amber-900 font-bold rounded text-[10px] leading-none transition shadow-sm';
+        btnUp.type = 'button';
+        btnUp.className = 'min-w-[36px] min-h-[36px] flex items-center justify-center bg-amber-100 hover:bg-amber-200 disabled:opacity-30 disabled:cursor-not-allowed text-amber-900 font-bold rounded-lg text-xs leading-none transition shadow-sm';
         btnUp.textContent = '▲';
         if (ord === 1) btnUp.disabled = true;
         btnUp.addEventListener('click', () => handleSwapBattingOrder(ord, 'up'));
         
         const btnDown = document.createElement('button');
-        btnDown.className = 'px-2 py-1 bg-amber-100 hover:bg-amber-200 disabled:opacity-30 disabled:cursor-not-allowed text-amber-900 font-bold rounded text-[10px] leading-none transition shadow-sm';
+        btnDown.type = 'button';
+        btnDown.className = 'min-w-[36px] min-h-[36px] flex items-center justify-center bg-amber-100 hover:bg-amber-200 disabled:opacity-30 disabled:cursor-not-allowed text-amber-900 font-bold rounded-lg text-xs leading-none transition shadow-sm';
         btnDown.textContent = '▼';
         if (ord === maxOrder) btnDown.disabled = true;
         btnDown.addEventListener('click', () => handleSwapBattingOrder(ord, 'down'));
@@ -954,22 +1343,22 @@ function renderBattingOrderList(pattern) {
         if (player) {
             const numText = player.number ? `#${player.number} ` : '';
             playerDisplay = `
-                <div class="flex items-center gap-2">
-                    <span class="bg-amber-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center text-[10px]">${ord}</span>
-                    <span class="font-bold text-gray-800">${numText}${escapeHTML(player.name)}</span>
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="bg-amber-600 text-white font-bold rounded-full w-6 h-6 shrink-0 flex items-center justify-center text-[11px]">${ord}</span>
+                    <span class="font-bold text-gray-800 truncate">${numText}${escapeHTML(player.name)}</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">${posLabel}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                    <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded whitespace-nowrap">${escapeHTML(posLabel)}</span>
                 </div>
             `;
         } else {
             playerDisplay = `
-                <div class="flex items-center gap-2">
-                    <span class="bg-gray-400 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center text-[10px]">${ord}</span>
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <span class="bg-gray-400 text-white font-bold rounded-full w-6 h-6 shrink-0 flex items-center justify-center text-[11px]">${ord}</span>
                     <span class="italic text-gray-400">（未設定）</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] bg-gray-100 text-gray-400 font-bold px-1.5 py-0.5 rounded">${posLabel}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                    <span class="text-[10px] bg-gray-100 text-gray-400 font-bold px-1.5 py-0.5 rounded whitespace-nowrap">${escapeHTML(posLabel)}</span>
                 </div>
             `;
         }
@@ -977,6 +1366,27 @@ function renderBattingOrderList(pattern) {
         row.innerHTML = playerDisplay;
         row.appendChild(btnContainer);
         container.appendChild(row);
+    }
+
+    // DHモード時: 投手（守備専任・打順外）カードを表示
+    if (ruleMode === 'dh') {
+        const divider = document.createElement('div');
+        divider.className = 'border-t border-dashed border-gray-300 my-2';
+        container.appendChild(divider);
+
+        const pId = base.p;
+        const pitcher = pId ? getPlayerInfo(pId, pattern) : null;
+        const pRow = document.createElement('div');
+        pRow.className = 'flex items-center justify-between gap-2 bg-slate-100 border border-slate-200 rounded-lg p-2 text-xs';
+        const pNumText = (pitcher && pitcher.number) ? `#${pitcher.number} ` : '';
+        pRow.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="bg-slate-600 text-white font-bold rounded-full w-6 h-6 shrink-0 flex items-center justify-center text-[11px]">投</span>
+                <span class="font-bold ${pitcher ? 'text-slate-800' : 'text-slate-400 italic'} truncate">${pitcher ? pNumText + escapeHTML(pitcher.name) : '（未配置）'}</span>
+            </div>
+            <span class="text-[10px] bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded shrink-0 whitespace-nowrap">守備専任・打順外</span>
+        `;
+        container.appendChild(pRow);
     }
 }
 
@@ -991,8 +1401,8 @@ async function handleSwapBattingOrder(order, direction) {
     
     const targetOrder = direction === 'up' ? order - 1 : order + 1;
     
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
-    const maxOrder = activePositions.length;
+    const battingPositions = getBattingPositions(currentPattern.ruleMode || currentRuleMode, currentPattern.edhCount || currentEdhCount);
+    const maxOrder = battingPositions.length;
     
     if (targetOrder < 1 || targetOrder > maxOrder) return;
     
@@ -1022,6 +1432,7 @@ async function handleSwapBattingOrder(order, direction) {
 function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
     if (!rule) return { code: '', desc: '', fullDesc: '' };
     const pat = pattern || getCurrentPattern();
+    const edhCount = (pat && pat.edhCount) || currentEdhCount;
     
     if (rule.type === 'sub') {
         const { outPlayerId, inPlayerId } = rule.details;
@@ -1033,8 +1444,8 @@ function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
         
         // 元の守備位置を探す
         const posKey = Object.keys(tempPositions).find(k => tempPositions[k] === outPlayerId);
-        const posNum = posKey ? POSITION_NUMBERS[posKey] || '' : '';
-        const posLabel = posKey ? POSITION_LABELS[posKey] || '' : '選手';
+        const posNum = posKey ? getPositionNumber(posKey, edhCount) : '';
+        const posLabel = posKey ? getPositionLabel(posKey, edhCount) : '選手';
         
         const code = posNum ? `交代 (${posNum})` : '交代';
         
@@ -1048,7 +1459,7 @@ function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
         
     } else if (rule.type === 'rotation') {
         const keys = rule.details.positions || [];
-        const nums = keys.map(k => POSITION_NUMBERS[k] || k);
+        const nums = keys.map(k => getPositionNumber(k, edhCount));
         const code = nums.join('-');
         
         const steps = [];
@@ -1061,7 +1472,7 @@ function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
                 const name = isHTML 
                     ? `<span class="font-bold text-amber-900">${escapeHTML(player.name)}</span>` 
                     : player.name;
-                steps.push(`${name}が${POSITION_LABELS[toPos]}`);
+                steps.push(`${name}が${getPositionLabel(toPos, edhCount)}`);
             }
         }
         
@@ -1077,10 +1488,10 @@ function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
         const player1 = getPlayerInfo(pId1, pat);
         const player2 = getPlayerInfo(pId2, pat);
         
-        const num1 = POSITION_NUMBERS[pos1] || pos1;
-        const num2 = POSITION_NUMBERS[pos2] || pos2;
-        const label1 = POSITION_LABELS[pos1] || '';
-        const label2 = POSITION_LABELS[pos2] || '';
+        const num1 = getPositionNumber(pos1, edhCount);
+        const num2 = getPositionNumber(pos2, edhCount);
+        const label1 = getPositionLabel(pos1, edhCount);
+        const label2 = getPositionLabel(pos2, edhCount);
         
         const name1 = player1 ? player1.name : '未配置';
         const name2 = player2 ? player2.name : '未配置';
@@ -1113,41 +1524,14 @@ function renderSubRulesList(pattern) {
         return;
     }
     
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+    const activePositions = getActivePositions(pattern.ruleMode || currentRuleMode, pattern.edhCount || currentEdhCount);
     let tempPositions = { ...(pattern.basePositions || {}) };
     
     rules.forEach(rule => {
-        const title = getRuleSummaryText(rule, tempPositions, true);
+        const title = getRuleSummaryText(rule, tempPositions, true, pattern);
         
         if (rule.active) {
-            if (rule.type === 'swap') {
-                const { pos1, pos2 } = rule.details;
-                if (activePositions.includes(pos1) && activePositions.includes(pos2)) {
-                    const temp = tempPositions[pos1];
-                    tempPositions[pos1] = tempPositions[pos2];
-                    tempPositions[pos2] = temp;
-                }
-            } else if (rule.type === 'sub') {
-                const { outPlayerId, inPlayerId, pos } = rule.details;
-                if (outPlayerId) {
-                    const posKey = Object.keys(tempPositions).find(k => tempPositions[k] === outPlayerId);
-                    if (posKey) {
-                        tempPositions[posKey] = inPlayerId;
-                    }
-                } else if (pos && activePositions.includes(pos)) {
-                    tempPositions[pos] = inPlayerId;
-                }
-            } else if (rule.type === 'rotation') {
-                const keys = rule.details.positions;
-                const validKeys = keys.filter(k => activePositions.includes(k));
-                if (validKeys.length > 1) {
-                    const originalVals = validKeys.map(k => tempPositions[k]);
-                    for (let i = 0; i < validKeys.length; i++) {
-                        const prevVal = originalVals[(i - 1 + validKeys.length) % validKeys.length];
-                        tempPositions[validKeys[i]] = prevVal;
-                    }
-                }
-            }
+            applySubstitutionRule(tempPositions, rule, activePositions);
         }
         
         const card = document.createElement('div');
@@ -1157,17 +1541,17 @@ function renderSubRulesList(pattern) {
         
         card.innerHTML = `
             <div class="flex items-center gap-2">
-                <label class="sim-switch">
+                <label class="sim-switch shrink-0">
                     <input type="checkbox" ${rule.active ? 'checked' : ''} data-rule-id="${rule.id}">
                     <span class="sim-slider"></span>
                 </label>
-                <div class="flex flex-col">
+                <div class="flex flex-col min-w-0">
                     ${nameDisplay}
-                    <span class="text-xs font-bold text-gray-800">${title.code}</span>
+                    <span class="text-xs font-bold text-gray-800">${escapeHTML(title.code)}</span>
                     <span class="text-[11px] text-gray-600 leading-tight">${title.desc}</span>
                 </div>
             </div>
-            <button class="text-gray-400 hover:text-red-500 font-bold text-sm px-2 py-1 transition btn-delete-rule" data-rule-id="${rule.id}">×</button>
+            <button type="button" class="text-gray-400 hover:text-red-500 font-bold text-sm px-2 py-1 transition btn-delete-rule shrink-0" data-rule-id="${rule.id}">×</button>
         `;
         
         card.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
@@ -1197,50 +1581,69 @@ function renderAnnouncementLogs(pattern) {
         return;
     }
     
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+    const activePositions = getActivePositions(pattern.ruleMode || currentRuleMode, pattern.edhCount || currentEdhCount);
     let tempPositions = { ...(pattern.basePositions || {}) };
     
     activeRules.forEach(rule => {
-        const textObj = getRuleSummaryText(rule, tempPositions, false);
-        
-        if (rule.type === 'swap') {
-            const { pos1, pos2 } = rule.details;
-            if (activePositions.includes(pos1) && activePositions.includes(pos2)) {
-                const temp = tempPositions[pos1];
-                tempPositions[pos1] = tempPositions[pos2];
-                tempPositions[pos2] = temp;
-            }
-        } else if (rule.type === 'sub') {
-            const { outPlayerId, inPlayerId, pos } = rule.details;
-            if (outPlayerId) {
-                const posKey = Object.keys(tempPositions).find(k => tempPositions[k] === outPlayerId);
-                if (posKey) {
-                    tempPositions[posKey] = inPlayerId;
-                }
-            } else if (pos && activePositions.includes(pos)) {
-                tempPositions[pos] = inPlayerId;
-            }
-        } else if (rule.type === 'rotation') {
-            const keys = rule.details.positions;
-            const validKeys = keys.filter(k => activePositions.includes(k));
-            if (validKeys.length > 1) {
-                const originalVals = validKeys.map(k => tempPositions[k]);
-                for (let i = 0; i < validKeys.length; i++) {
-                    const prevVal = originalVals[(i - 1 + validKeys.length) % validKeys.length];
-                    tempPositions[validKeys[i]] = prevVal;
-                }
-            }
-        }
+        const textObj = getRuleSummaryText(rule, tempPositions, false, pattern);
+        applySubstitutionRule(tempPositions, rule, activePositions);
         
         const namePrefix = rule.name ? `【${escapeHTML(rule.name)}】` : '';
         const item = document.createElement('div');
         item.className = 'announcement-item';
         item.innerHTML = `
-            <span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-mono shrink-0">${textObj.code}</span>
-            <span class="text-xs font-semibold truncate text-amber-900">${namePrefix}${textObj.fullDesc}</span>
+            <span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-mono shrink-0">${escapeHTML(textObj.code)}</span>
+            <span class="text-xs font-semibold truncate text-amber-900">${namePrefix}${escapeHTML(textObj.fullDesc)}</span>
         `;
         container.appendChild(item);
     });
+}
+
+/**
+ * 交代ルート入力用クイックボタンを描画
+ */
+function renderRotationQuickButtons() {
+    const container = document.getElementById('sim-rot-quick-buttons');
+    const rotInput = document.getElementById('rot-input-text');
+    if (!container || !rotInput) return;
+
+    container.innerHTML = '';
+    const activePositions = getActivePositions(currentRuleMode, currentEdhCount);
+
+    activePositions.forEach(pos => {
+        const num = getPositionNumber(pos, currentEdhCount);
+        const shortLabel = POSITION_SHORT_LABELS[pos];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2 py-1.5 min-h-[34px] text-xs font-bold bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg transition';
+        btn.textContent = shortLabel ? `${num}${shortLabel}` : num;
+        btn.addEventListener('click', () => {
+            const cur = rotInput.value.trim();
+            const token = (pos.startsWith('edh') && currentEdhCount === 1) ? 'EDH1' : num;
+            rotInput.value = cur ? `${cur}-${token}` : token;
+        });
+        container.appendChild(btn);
+    });
+
+    const btnBack = document.createElement('button');
+    btnBack.type = 'button';
+    btnBack.className = 'px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 rounded-lg transition';
+    btnBack.textContent = '⌫ 戻す';
+    btnBack.addEventListener('click', () => {
+        const parts = rotInput.value.trim().split('-').filter(Boolean);
+        parts.pop();
+        rotInput.value = parts.join('-');
+    });
+    container.appendChild(btnBack);
+
+    const btnClear = document.createElement('button');
+    btnClear.type = 'button';
+    btnClear.className = 'px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg transition';
+    btnClear.textContent = 'クリア';
+    btnClear.addEventListener('click', () => {
+        rotInput.value = '';
+    });
+    container.appendChild(btnClear);
 }
 
 // ==========================================
@@ -1250,7 +1653,9 @@ function initRuleFormSelects() {
     const currentPattern = getCurrentPattern();
     if (!currentPattern) return;
     
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+    const ruleMode = currentPattern.ruleMode || currentRuleMode;
+    const edhCount = currentPattern.edhCount || currentEdhCount;
+    const activePositions = getActivePositions(ruleMode, edhCount);
     
     const subPlayerOut = document.getElementById('sub-player-out');
     const subPlayerIn = document.getElementById('sub-player-in');
@@ -1267,7 +1672,7 @@ function initRuleFormSelects() {
                 const name = getPlayerInfo(pId, currentPattern)?.name || '未配置';
                 const opt = document.createElement('option');
                 opt.value = pId;
-                opt.textContent = `${name} (${POSITION_LABELS[pos]})`;
+                opt.textContent = `${name} (${getPositionLabel(pos, edhCount)})`;
                 subPlayerOut.appendChild(opt);
             }
         });
@@ -1294,6 +1699,7 @@ function initRuleFormSelects() {
     if (rotInput) {
         rotInput.value = '';
     }
+    renderRotationQuickButtons();
 }
 
 // ==========================================
@@ -1379,17 +1785,19 @@ async function handleCreateSubRule() {
             return;
         }
         
-        const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+        const ruleMode = currentPattern.ruleMode || currentRuleMode;
+        const edhCount = currentPattern.edhCount || currentEdhCount;
+        const activePositions = getActivePositions(ruleMode, edhCount);
         
         const rotPositions = [];
         for (const num of nums) {
-            const posKey = NUMBER_TO_POSITION[num];
+            const posKey = parsePositionToken(num);
             if (!posKey) {
-                alert(`無効なポジション番号「${num}」が含まれています。1〜9またはDHを指定してください。`);
+                alert(`無効なポジション番号「${num}」が含まれています。1〜9、DH、またはEDH1〜EDH${MAX_EDH_COUNT}を指定してください。`);
                 return;
             }
             if (!activePositions.includes(posKey)) {
-                alert(`ポジション「${num}」(${POSITION_LABELS[posKey] || posKey})は、現在の守備モード（DH${simulatorMode === 10 ? 'あり' : 'なし'}）では使用できません。`);
+                alert(`ポジション「${num}」(${getPositionLabel(posKey, edhCount)})は、現在の試合形式（${getRuleModeLabel(ruleMode, edhCount)}）では使用できません。`);
                 return;
             }
             rotPositions.push(posKey);
@@ -1516,18 +1924,24 @@ async function assignPlayerToMasterPosition(playerId, targetPos) {
     if (!currentPattern) return;
     
     if (!currentPattern.basePositions) currentPattern.basePositions = {};
+
+    const activePositions = getActivePositions(currentPattern.ruleMode || currentRuleMode, currentPattern.edhCount || currentEdhCount);
     
     let currentPosOfPlayer = null;
     Object.keys(currentPattern.basePositions).forEach(pos => {
         if (currentPattern.basePositions[pos] === playerId) {
-            currentPosOfPlayer = pos;
+            if (activePositions.includes(pos)) {
+                currentPosOfPlayer = pos;
+            } else {
+                delete currentPattern.basePositions[pos];
+            }
         }
     });
     
     const previousPlayerAtTarget = currentPattern.basePositions[targetPos];
     
     if (currentPosOfPlayer) {
-        currentPattern.basePositions[currentPosOfPlayer] = previousPlayerAtTarget;
+        currentPattern.basePositions[currentPosOfPlayer] = previousPlayerAtTarget || null;
         currentPattern.basePositions[targetPos] = playerId;
     } else {
         currentPattern.basePositions[targetPos] = playerId;
@@ -1560,7 +1974,7 @@ function handleSelectPlayer(playerId, source) {
 }
 
 /**
- * 基本配置のグラウンド枠タップ処理
+ * 基本配置のグラウンド枠／DH・EDH枠タップ処理
  */
 async function handleFieldSlotClick(clickedPos) {
     const currentPattern = getCurrentPattern();
@@ -1572,9 +1986,15 @@ async function handleFieldSlotClick(clickedPos) {
     
     if (selectedPlayerId) {
         if (selectedSourcePos !== 'players-list' && selectedSourcePos !== 'bench') {
+            if (selectedSourcePos === clickedPos) {
+                selectedPlayerId = null;
+                selectedSourcePos = null;
+                renderSimulator();
+                return;
+            }
             const playerAtSource = currentPattern.basePositions[selectedSourcePos];
             
-            currentPattern.basePositions[selectedSourcePos] = playerAtSlot;
+            currentPattern.basePositions[selectedSourcePos] = playerAtSlot || null;
             currentPattern.basePositions[clickedPos] = playerAtSource;
             
             // 打順の同期
@@ -1586,16 +2006,134 @@ async function handleFieldSlotClick(clickedPos) {
             selectedSourcePos = null;
             initRuleFormSelects();
             renderSimulator();
+            showToast('ポジションを入れ替えました');
         } else {
-            assignPlayerToMasterPosition(selectedPlayerId, clickedPos);
+            await assignPlayerToMasterPosition(selectedPlayerId, clickedPos);
+            showToast(`${getPositionLabel(clickedPos)}に配置しました`);
         }
     } else {
-        if (playerAtSlot) {
-            selectedPlayerId = playerAtSlot;
-            selectedSourcePos = clickedPos;
-            renderSimulator();
+        openPositionPicker(clickedPos);
+    }
+}
+
+/**
+ * ポジション選手選択ボトムシート／モーダルを開く
+ */
+function openPositionPicker(pos) {
+    const currentPattern = getCurrentPattern();
+    if (!currentPattern) return;
+
+    const modal = document.getElementById('sim-position-picker-modal');
+    if (!modal) return;
+
+    pickerTargetPos = pos;
+    const ruleMode = currentPattern.ruleMode || currentRuleMode;
+    const edhCount = currentPattern.edhCount || currentEdhCount;
+    const activePositions = getActivePositions(ruleMode, edhCount);
+    const base = currentPattern.basePositions || {};
+    const currentBasePlayerId = base[pos] || null;
+
+    const titleEl = document.getElementById('picker-title');
+    if (titleEl) {
+        titleEl.textContent = `${getPositionLabel(pos, edhCount)} (${getPositionNumber(pos, edhCount)}) の選手を選択`;
+    }
+
+    const subWarning = document.getElementById('picker-sub-warning');
+    const hasActiveSub = (currentPattern.customSubstitutions || []).some(s => s.active);
+    if (subWarning) {
+        if (hasActiveSub) subWarning.classList.remove('hidden');
+        else subWarning.classList.add('hidden');
+    }
+
+    const currentArea = document.getElementById('picker-current-area');
+    const currentPlayerEl = document.getElementById('picker-current-player');
+    if (currentArea && currentPlayerEl) {
+        if (currentBasePlayerId) {
+            const info = getPlayerInfo(currentBasePlayerId, currentPattern);
+            const numLabel = (info && info.number) ? `#${info.number} ` : '';
+            currentPlayerEl.textContent = info ? `${numLabel}${info.name}` : '未配置選手';
+            currentArea.classList.remove('hidden');
+        } else {
+            currentArea.classList.add('hidden');
+            currentPlayerEl.textContent = '';
         }
     }
+
+    // 現在基本配置でどこかに配置されている選手ID集合
+    const baseAssignedIds = new Set();
+    activePositions.forEach(k => {
+        if (base[k]) baseAssignedIds.add(base[k]);
+    });
+
+    const teamPlayers = getPlayersForCurrentTeam();
+    const benchListEl = document.getElementById('picker-bench-list');
+    if (benchListEl) {
+        benchListEl.innerHTML = '';
+        const benchPlayers = teamPlayers.filter(p => !baseAssignedIds.has(p.id));
+        if (benchPlayers.length === 0) {
+            benchListEl.innerHTML = '<p class="col-span-2 text-xs text-gray-400 py-1">控え選手はいません。</p>';
+        } else {
+            benchPlayers.forEach(player => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'min-h-[44px] px-2.5 py-2 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-950 font-bold text-xs sm:text-sm text-left transition flex items-center gap-1.5 truncate';
+                const numLabel = player.number ? `#${player.number}` : '';
+                btn.innerHTML = `${numLabel ? `<span class="text-[11px] text-amber-700 shrink-0">${escapeHTML(numLabel)}</span>` : ''}<span class="truncate">${escapeHTML(player.name)}</span>`;
+                btn.addEventListener('click', async () => {
+                    const target = pickerTargetPos;
+                    closePositionPicker();
+                    if (!target) return;
+                    await assignPlayerToMasterPosition(player.id, target);
+                    showToast(`${player.name}を${getPositionLabel(target, edhCount)}に配置しました`);
+                });
+                benchListEl.appendChild(btn);
+            });
+        }
+    }
+
+    const assignedListEl = document.getElementById('picker-assigned-list');
+    if (assignedListEl) {
+        assignedListEl.innerHTML = '';
+        const otherEntries = [];
+        activePositions.forEach(k => {
+            if (k !== pos && base[k]) {
+                const pInfo = getPlayerInfo(base[k], currentPattern);
+                otherEntries.push({ posKey: k, playerId: base[k], info: pInfo });
+            }
+        });
+        if (otherEntries.length === 0) {
+            assignedListEl.innerHTML = '<p class="col-span-2 text-xs text-gray-400 py-1">入れ替え可能な配置済み選手はいません。</p>';
+        } else {
+            otherEntries.forEach(entry => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'min-h-[44px] px-2.5 py-2 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100 text-gray-800 font-bold text-xs text-left transition flex items-center justify-between gap-1';
+                const numLabel = (entry.info && entry.info.number) ? `#${entry.info.number} ` : '';
+                const nameText = entry.info ? entry.info.name : '未配置選手';
+                const posLabel = getPositionLabel(entry.posKey, edhCount);
+                btn.innerHTML = `
+                    <span class="truncate">${escapeHTML(numLabel + nameText)}</span>
+                    <span class="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">${escapeHTML(posLabel)}</span>
+                `;
+                btn.addEventListener('click', async () => {
+                    const target = pickerTargetPos;
+                    closePositionPicker();
+                    if (!target) return;
+                    await assignPlayerToMasterPosition(entry.playerId, target);
+                    showToast(`${getPositionLabel(target, edhCount)}と${posLabel}を入れ替えました`);
+                });
+                assignedListEl.appendChild(btn);
+            });
+        }
+    }
+
+    modal.classList.remove('hidden');
+}
+
+function closePositionPicker() {
+    const modal = document.getElementById('sim-position-picker-modal');
+    if (modal) modal.classList.add('hidden');
+    pickerTargetPos = null;
 }
 
 /**
@@ -1721,14 +2259,16 @@ async function handleSaveAsTemplate() {
     if (!currentPattern) return;
     
     const defaultName = (currentPattern.name ? `${currentPattern.name}の基本形` : '基本配置パターン');
-    const name = prompt('初期パターン（テンプレート）の登録名を入力してください:\n(例: A軍 守備基本形、10人制DH基本配置など)', defaultName);
+    const name = prompt('初期パターン（テンプレート）の登録名を入力してください:\n(例: A軍 守備基本形、DH基本配置、EDH11人打ちなど)', defaultName);
     if (!name || !name.trim()) return;
     
     const trimmedName = name.trim();
     const newTmpl = {
         id: 'tmpl_' + Date.now(),
         name: trimmedName,
-        mode: simulatorMode,
+        ruleMode: currentRuleMode,
+        edhCount: currentEdhCount,
+        mode: getLegacyModeNumber(currentRuleMode, currentEdhCount),
         basePositions: JSON.parse(JSON.stringify(currentPattern.basePositions || {})),
         battingOrder: JSON.parse(JSON.stringify(currentPattern.battingOrder || {}))
     };
@@ -1736,7 +2276,7 @@ async function handleSaveAsTemplate() {
     templates.push(newTmpl);
     await syncTemplatesToDB();
     renderTemplateSelects();
-    alert(`初期パターン「${trimmedName}」を登録しました。\n新規作成時や初期パターンセレクタからいつでも適用できます。`);
+    showToast(`初期パターン「${trimmedName}」を登録しました`);
 }
 
 async function handleApplyTemplate(templateId) {
@@ -1754,11 +2294,24 @@ async function handleApplyTemplate(templateId) {
     if (currentPattern) {
         currentPattern.basePositions = JSON.parse(JSON.stringify(tmpl.basePositions || {}));
         currentPattern.battingOrder = JSON.parse(JSON.stringify(tmpl.battingOrder || {}));
-        if (tmpl.mode) {
-            currentPattern.mode = tmpl.mode;
-            simulatorMode = tmpl.mode;
-            updateModeUI();
+        if (tmpl.ruleMode === 'normal' || tmpl.ruleMode === 'dh' || tmpl.ruleMode === 'edh') {
+            currentRuleMode = tmpl.ruleMode;
+        } else if (tmpl.mode === 10) {
+            currentRuleMode = 'dh';
+        } else {
+            currentRuleMode = 'normal';
         }
+        currentEdhCount = clampEdhCount(tmpl.edhCount || 1);
+        currentPattern.ruleMode = currentRuleMode;
+        currentPattern.edhCount = currentEdhCount;
+        currentPattern.mode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
+        simulatorMode = currentPattern.mode;
+        sanitizePattern(currentPattern);
+        currentRuleMode = currentPattern.ruleMode;
+        currentEdhCount = currentPattern.edhCount;
+        simulatorMode = currentPattern.mode;
+        assignDefaultBattingOrder(currentPattern);
+        updateModeUI();
         await autoSavePattern(currentPattern);
     }
     
@@ -1767,6 +2320,7 @@ async function handleApplyTemplate(templateId) {
     
     initRuleFormSelects();
     renderSimulator();
+    showToast(`初期パターン「${tmpl.name}」を適用しました`);
 }
 
 async function handleDeleteTemplate() {
@@ -1785,7 +2339,7 @@ async function handleDeleteTemplate() {
     templates = templates.filter(t => t.id !== templateId);
     await syncTemplatesToDB();
     renderTemplateSelects();
-    alert(`初期パターン「${tmpl.name}」を削除しました。`);
+    showToast(`初期パターン「${tmpl.name}」を削除しました`);
 }
 
 // ==========================================
@@ -1812,8 +2366,16 @@ function handleOpenNewSimModal() {
     const templateSelect = document.getElementById('new-sim-template');
     if (templateSelect) templateSelect.value = '';
     
-    const modeRadio = document.querySelector(`input[name="new-sim-dh-mode"][value="${simulatorMode}"]`);
+    const modeRadio = document.querySelector(`input[name="new-sim-dh-mode"][value="${currentRuleMode}"]`);
     if (modeRadio) modeRadio.checked = true;
+
+    const edhWrap = document.getElementById('new-sim-edh-count-wrap');
+    const edhInput = document.getElementById('new-sim-edh-count');
+    if (edhInput) edhInput.value = String(clampEdhCount(currentEdhCount));
+    if (edhWrap) {
+        if (currentRuleMode === 'edh') edhWrap.classList.remove('hidden');
+        else edhWrap.classList.add('hidden');
+    }
     
     modal.classList.remove('hidden');
 }
@@ -1828,21 +2390,24 @@ async function handleCreateNewSim() {
     const teamSelect = document.getElementById('new-sim-team');
     const templateSelect = document.getElementById('new-sim-template');
     const modeRadio = document.querySelector('input[name="new-sim-dh-mode"]:checked');
+    const edhInput = document.getElementById('new-sim-edh-count');
     
     const name = nameInput ? nameInput.value.trim() : '';
     const teamId = teamSelect ? teamSelect.value : currentTeamId;
     const templateId = templateSelect ? templateSelect.value : null;
-    const mode = modeRadio ? parseInt(modeRadio.value, 10) : 9;
+    const ruleMode = modeRadio ? modeRadio.value : 'normal';
+    const edhCount = edhInput ? clampEdhCount(edhInput.value) : 1;
     
     if (!name) {
         alert('シミュレーションデータ名を入力してください。');
         return;
     }
     
-    await createNewPattern(name, teamId, templateId, mode);
+    await createNewPattern(name, teamId, templateId, ruleMode, edhCount);
     handleCloseNewSimModal();
     initRuleFormSelects();
     renderSimulator();
+    showToast(`「${name}」を作成しました`);
 }
 
 // ==========================================
@@ -2034,6 +2599,75 @@ async function handleDeletePlayer(playerId) {
 // 保存データの読み込み・保存・削除
 // ==========================================
 
+/**
+ * 保存データの名称変更モーダルを開く
+ */
+function handleOpenRenamePatternModal() {
+    const currentPattern = getCurrentPattern();
+    if (!currentPattern || !currentPattern.id) {
+        showToast('名称変更する保存データが選択されていません。', true);
+        return;
+    }
+
+    const modal = document.getElementById('sim-rename-pattern-modal');
+    const input = document.getElementById('rename-pattern-input');
+    if (input) {
+        input.value = currentPattern.name || '';
+    }
+    if (modal) {
+        modal.classList.remove('hidden');
+    }
+    if (input) {
+        input.focus();
+        input.select();
+    }
+}
+
+function handleCloseRenamePatternModal() {
+    const modal = document.getElementById('sim-rename-pattern-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function handleSaveRenamePattern() {
+    const currentPattern = getCurrentPattern();
+    if (!currentPattern || !currentPattern.id) {
+        handleCloseRenamePatternModal();
+        return;
+    }
+
+    const input = document.getElementById('rename-pattern-input');
+    const newName = input ? input.value.trim() : '';
+    if (!newName) {
+        alert('保存データ名を入力してください。');
+        return;
+    }
+
+    if (newName === currentPattern.name) {
+        handleCloseRenamePatternModal();
+        return;
+    }
+
+    const oldName = currentPattern.name;
+    const oldUpdatedAt = currentPattern.updated_at;
+    currentPattern.name = newName;
+    currentPattern.updated_at = new Date().toISOString();
+
+    const err = await syncPatternToDB(currentPattern);
+    if (err) {
+        currentPattern.name = oldName;
+        currentPattern.updated_at = oldUpdatedAt;
+        alert(`名称変更の保存に失敗しました。\nエラー詳細: ${err.message || err}`);
+        return;
+    }
+
+    updatePatternSelectOptions();
+    const select = document.getElementById('sim-pattern-select');
+    if (select) select.value = currentPattern.id;
+
+    handleCloseRenamePatternModal();
+    showToast(`名称を「${newName}」に変更しました`);
+}
+
 async function handleSavePattern() {
     const selectEl = document.getElementById('sim-pattern-select');
     if (!selectEl) return;
@@ -2046,12 +2680,13 @@ async function handleSavePattern() {
     const currentPattern = getCurrentPattern();
     
     if (selectedId) {
-        const selectedOption = selectEl.options[selectEl.selectedIndex];
-        const confirmOverwrite = confirm(`現在「${selectedOption.text}」が選択されています。\nこのデータに上書き保存しますか？\n（「キャンセル」を選ぶと新規保存になります）`);
+        const existingPat = patterns.find(p => p.id === selectedId);
+        const targetDisplayName = existingPat ? existingPat.name : (currentPattern ? currentPattern.name : '');
+        const confirmOverwrite = confirm(`現在「${targetDisplayName}」が選択されています。\nこのデータに上書き保存しますか？\n（「キャンセル」を選ぶと新規保存になります）`);
         
         if (confirmOverwrite) {
             isOverwrite = true;
-            nameToSave = selectedOption.text;
+            nameToSave = targetDisplayName;
             targetIdToOverwrite = selectedId;
         }
     }
@@ -2072,7 +2707,9 @@ async function handleSavePattern() {
             if (currentPattern) {
                 currentPattern.name = nameToSave;
                 currentPattern.teamId = currentTeamId;
-                currentPattern.mode = simulatorMode;
+                currentPattern.ruleMode = currentRuleMode;
+                currentPattern.edhCount = currentEdhCount;
+                currentPattern.mode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
                 currentPattern.updated_at = new Date().toISOString();
                 const err = await syncPatternToDB(currentPattern);
                 if (err) throw err;
@@ -2084,17 +2721,19 @@ async function handleSavePattern() {
                     patterns.unshift(currentPattern);
                 }
 
-                alert(`データ「${nameToSave}」を上書き保存しました。`);
+                showToast(`データ「${nameToSave}」を上書き保存しました`);
             }
         } else {
             const id = 'pat_' + Date.now();
             const currentTeam = getCurrentTeam();
             const nowIso = new Date().toISOString();
-            const newPat = {
+            const newPat = sanitizePattern({
                 id: id,
                 name: nameToSave,
                 teamId: currentTeamId,
-                mode: simulatorMode,
+                ruleMode: currentRuleMode,
+                edhCount: currentEdhCount,
+                mode: getLegacyModeNumber(currentRuleMode, currentEdhCount),
                 created_at: nowIso,
                 updated_at: nowIso,
                 basePositions: currentPattern ? { ...(currentPattern.basePositions || {}) } : {},
@@ -2114,14 +2753,14 @@ async function handleSavePattern() {
                     stadium: '',
                     time: ''
                 }
-            };
+            });
             
             patterns.unshift(newPat);
             currentPatternId = id;
             
             const err = await syncPatternToDB(newPat);
             if (err) throw err;
-            alert(`データ「${nameToSave}」を保存しました。`);
+            showToast(`データ「${nameToSave}」を保存しました`);
         }
         
         updatePatternSelectOptions();
@@ -2153,8 +2792,20 @@ async function handleDeletePattern() {
     
     if (patterns.length > 0) {
         currentPatternId = patterns[0].id;
+        const nextPat = patterns[0];
+        currentRuleMode = nextPat.ruleMode || 'normal';
+        currentEdhCount = clampEdhCount(nextPat.edhCount || 1);
+        simulatorMode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
+        if (nextPat.teamId && teams.some(t => t.id === nextPat.teamId)) {
+            currentTeamId = nextPat.teamId;
+            renderTeamSelect();
+        }
     } else {
         currentPatternId = '';
+        tempPattern = null;
+        currentRuleMode = 'normal';
+        currentEdhCount = 1;
+        simulatorMode = 9;
     }
     
     updatePatternSelectOptions();
@@ -2162,7 +2813,7 @@ async function handleDeletePattern() {
     if (err) {
         alert(`データ「${currentPattern.name}」のデータベースからの削除に失敗しました。\nエラー詳細: ${err.message || err}`);
     } else {
-        alert(`データ「${currentPattern.name}」を削除しました。`);
+        showToast(`データ「${currentPattern.name}」を削除しました`);
     }
     
     selectedPlayerId = null;
@@ -2181,12 +2832,15 @@ async function handlePatternSelectChange(e) {
         tempPattern = null; // リセットして新規作成状態にする
         selectedPlayerId = null;
         selectedSourcePos = null;
+        initRuleFormSelects();
         renderSimulator();
     } else {
         currentPatternId = targetId;
         const pattern = getCurrentPattern();
         if (pattern) {
-            simulatorMode = pattern.mode || 9;
+            currentRuleMode = pattern.ruleMode || 'normal';
+            currentEdhCount = clampEdhCount(pattern.edhCount || 1);
+            simulatorMode = getLegacyModeNumber(currentRuleMode, currentEdhCount);
             if (pattern.teamId && teams.some(t => t.id === pattern.teamId)) {
                 currentTeamId = pattern.teamId;
                 renderTeamSelect();
@@ -2210,7 +2864,6 @@ function handleExportMemberTable() {
     
     const drawPositions = getPositionsToDraw(currentPattern);
     const retiredPlayerIds = getRetiredPlayerIds(currentPattern);
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
     
     // モーダル入力欄の初期化（headerInfo から復元）
     const info = currentPattern.headerInfo || {};
@@ -2262,10 +2915,14 @@ function handleHeaderInfoChange() {
 }
 
 function updateMemberTextarea(currentPattern, drawPositions, retiredPlayerIds) {
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+    const ruleMode = currentPattern.ruleMode || currentRuleMode;
+    const edhCount = currentPattern.edhCount || currentEdhCount;
+    const activePositions = getActivePositions(ruleMode, edhCount);
+    const battingPositions = getBattingPositions(ruleMode, edhCount);
     const info = currentPattern.headerInfo || {};
     
     let text = `【 メンバー表 (Ants) 】\n`;
+    text += `形式: ${getRuleModeLabel(ruleMode, edhCount)}\n`;
     text += `日時: ${info.date || '未設定'}  時間: ${info.time || '未設定'}\n`;
     text += `大会: ${info.tournament || '未設定'}  球場: ${info.stadium || '未設定'}\n`;
     text += `対戦: ${info.teamHome || '未設定'} vs ${info.teamVisitor || '未設定'}\n`;
@@ -2274,13 +2931,12 @@ function updateMemberTextarea(currentPattern, drawPositions, retiredPlayerIds) {
     
     text += `◆ スターティングメンバー (打順順)\n`;
     
-    // 打順情報が存在する場合は打順順、なければ守備位置順で出力
-    const maxOrder = activePositions.length;
+    const maxOrder = battingPositions.length;
     const base = currentPattern.basePositions || {};
     
-    // 現在スタメンの選手IDとポジションの逆引き
+    // 打順対象スタメンの選手IDとポジションの逆引き
     const playerToPos = {};
-    activePositions.forEach(pos => {
+    battingPositions.forEach(pos => {
         const pId = base[pos];
         if (pId) playerToPos[pId] = pos;
     });
@@ -2291,16 +2947,30 @@ function updateMemberTextarea(currentPattern, drawPositions, retiredPlayerIds) {
             const player = getPlayerInfo(pId, currentPattern);
             const pos = playerToPos[pId];
             if (player && pos) {
-                const posNum = POSITION_NUMBERS[pos];
+                const posNum = getPositionNumber(pos, edhCount);
                 const numText = player.number ? ` [#${player.number}]` : '';
-                text += `${ord}. [${posNum}] ${POSITION_LABELS[pos]} : ${player.name}${numText}\n`;
+                text += `${ord}. [${posNum}] ${getPositionLabel(pos, edhCount)} : ${player.name}${numText}\n`;
             }
+        }
+    }
+
+    // DH制時: 守備専任の投手を枠外追記
+    if (ruleMode === 'dh') {
+        const pId = base.p;
+        if (pId) {
+            const pitcher = getPlayerInfo(pId, currentPattern);
+            if (pitcher) {
+                const numText = pitcher.number ? ` [#${pitcher.number}]` : '';
+                text += `投. [1] 投手 (守備専任) : ${pitcher.name}${numText}\n`;
+            }
+        } else {
+            text += `投. [1] 投手 (守備専任) : (未配置)\n`;
         }
     }
     
     text += `\n◆ 控え選手 (ベンチ)\n`;
     const assignedPlayerIds = new Set(Object.values(drawPositions).filter(Boolean));
-    const benchPlayers = players.filter(p => !assignedPlayerIds.has(p.id) && !retiredPlayerIds.has(p.id));
+    const benchPlayers = getPlayersForCurrentTeam().filter(p => !assignedPlayerIds.has(p.id) && !retiredPlayerIds.has(p.id));
     
     if (benchPlayers.length === 0) {
         text += `(なし)\n`;
@@ -2321,24 +2991,7 @@ function updateMemberTextarea(currentPattern, drawPositions, retiredPlayerIds) {
         activeRules.forEach((rule, idx) => {
             const textObj = getRuleSummaryText(rule, tempPositions, false, currentPattern);
             text += `${idx + 1}. [${textObj.code}] ${textObj.fullDesc}\n`;
-            
-            if (rule.type === 'swap') {
-                const { pos1, pos2 } = rule.details;
-                const temp = tempPositions[pos1];
-                tempPositions[pos1] = tempPositions[pos2];
-                tempPositions[pos2] = temp;
-            } else if (rule.type === 'sub') {
-                const { outPlayerId, inPlayerId } = rule.details;
-                const posKey = Object.keys(tempPositions).find(k => tempPositions[k] === outPlayerId);
-                if (posKey) tempPositions[posKey] = inPlayerId;
-            } else if (rule.type === 'rotation') {
-                const keys = rule.details.positions;
-                const originalVals = keys.map(k => tempPositions[k]);
-                for (let i = 0; i < keys.length; i++) {
-                    const prevVal = originalVals[(i - 1 + keys.length) % keys.length];
-                    tempPositions[keys[i]] = prevVal;
-                }
-            }
+            applySubstitutionRule(tempPositions, rule, activePositions);
         });
     }
     
@@ -2350,10 +3003,19 @@ function updateMemberTextarea(currentPattern, drawPositions, retiredPlayerIds) {
 
 function handleCopyMemberText() {
     const textarea = document.getElementById('sim-member-text');
-    if (textarea) {
-        textarea.select();
+    if (!textarea) return;
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textarea.value)
+            .then(() => showToast('メンバー表をコピーしました'))
+            .catch(() => {
+                document.execCommand('copy');
+                showToast('メンバー表をコピーしました');
+            });
+    } else {
         document.execCommand('copy');
-        alert('メンバー表をクリップボードにコピーしました！');
+        showToast('メンバー表をコピーしました');
     }
 }
 
@@ -2371,49 +3033,101 @@ function handlePrintMemberTable() {
     const currentPattern = getCurrentPattern();
     if (!currentPattern) return;
     
+    const ruleMode = currentPattern.ruleMode || currentRuleMode;
+    const edhCount = currentPattern.edhCount || currentEdhCount;
     const drawPositions = getPositionsToDraw(currentPattern);
     const retiredPlayerIds = getRetiredPlayerIds(currentPattern);
-    const activePositions = simulatorMode === 9 ? POSITIONS_9 : POSITIONS_DH;
+    const battingPositions = getBattingPositions(ruleMode, edhCount);
     const info = currentPattern.headerInfo || {};
     
     // スタメン打順順のリストを取得
     const base = currentPattern.basePositions || {};
     const playerToPos = {};
-    activePositions.forEach(pos => {
+    battingPositions.forEach(pos => {
         const pId = base[pos];
         if (pId) playerToPos[pId] = pos;
     });
     
-    const maxOrder = activePositions.length;
+    const maxOrder = battingPositions.length;
     const lineup = [];
     for (let ord = 1; ord <= maxOrder; ord++) {
         const pId = currentPattern.battingOrder[ord];
-        if (pId) {
-            const player = getPlayerInfo(pId, currentPattern);
-            const pos = playerToPos[pId];
-            if (player && pos) {
-                lineup.push({
-                    order: ord,
-                    posNum: POSITION_NUMBERS[pos],
-                    name: player.name,
-                    number: player.number || ''
-                });
-            }
+        const player = pId ? getPlayerInfo(pId, currentPattern) : null;
+        const pos = pId ? playerToPos[pId] : null;
+        if (pId && player && pos) {
+            lineup.push({
+                order: String(ord),
+                posNum: getPositionNumber(pos, edhCount),
+                name: player.name,
+                number: player.number || '',
+                isDefenseOnly: false
+            });
+        } else {
+            lineup.push({
+                order: String(ord),
+                posNum: '',
+                name: '',
+                number: '',
+                isDefenseOnly: false
+            });
         }
     }
     
-    // もしスタメンが空なら、空き枠を埋める
-    while (lineup.length < 9) {
-        lineup.push({ order: lineup.length + 1, posNum: '', name: '', number: '' });
+    // もし打順数が少ない場合の空き枠確保
+    while (lineup.length < maxOrder) {
+        lineup.push({ order: String(lineup.length + 1), posNum: '', name: '', number: '', isDefenseOnly: false });
+    }
+
+    // DH制時: 投手（守備専任）の行を追加
+    if (ruleMode === 'dh') {
+        const pitcher = base.p ? getPlayerInfo(base.p, currentPattern) : null;
+        lineup.push({
+            order: '投',
+            posNum: '1',
+            name: pitcher ? pitcher.name : '',
+            number: pitcher ? (pitcher.number || '') : '',
+            isDefenseOnly: true
+        });
+    }
+
+    // 予備空行数の決定
+    let blankRowsNeeded = 0;
+    if (ruleMode === 'normal' || ruleMode === 'dh') {
+        blankRowsNeeded = 1;
+    } else if (ruleMode === 'edh' && maxOrder <= 11) {
+        blankRowsNeeded = 1;
+    }
+    const totalLineupRows = lineup.length + blankRowsNeeded;
+    
+    // 控え選手（現在チームのみ・左右2列表示用にペア化）
+    const assignedPlayerIds = new Set(Object.values(drawPositions).filter(Boolean));
+    const benchPlayers = getPlayersForCurrentTeam().filter(p => !assignedPlayerIds.has(p.id) && !retiredPlayerIds.has(p.id));
+
+    // 行数に応じた動的サイズ調整（A4横 204mm高さ内に必ず収める）
+    let lineupCellMm = 7.2;
+    let lineupFontPx = 14;
+    let benchRowCount = 6;
+    let benchCellMm = 5.6;
+
+    if (totalLineupRows === 11) {
+        lineupCellMm = 6.6;
+        lineupFontPx = 13;
+        benchRowCount = 6;
+        benchCellMm = 5.4;
+    } else if (totalLineupRows >= 12 && totalLineupRows <= 14) {
+        lineupCellMm = 5.6;
+        lineupFontPx = 12;
+        benchRowCount = Math.min(6, Math.max(4, Math.ceil(benchPlayers.length / 2)));
+        benchCellMm = 5.0;
+    } else if (totalLineupRows >= 15) {
+        lineupCellMm = 4.5;
+        lineupFontPx = 10;
+        benchRowCount = Math.min(6, Math.max(3, Math.ceil(benchPlayers.length / 2)));
+        benchCellMm = 4.4;
     }
     
-    // 控え選手（左右2列表示用にペア化）
-    const assignedPlayerIds = new Set(Object.values(drawPositions).filter(Boolean));
-    const benchPlayers = players.filter(p => !assignedPlayerIds.has(p.id) && !retiredPlayerIds.has(p.id));
-    
     const benchPairs = [];
-    // 6行(合計12枠)作っておき、手書き用の空行を確保
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < benchRowCount; i++) {
         const leftIdx = i * 2;
         const rightIdx = i * 2 + 1;
         const rawLeft = benchPlayers[leftIdx];
@@ -2435,23 +3149,18 @@ function handlePrintMemberTable() {
         // 各カード（1/4 〜 4/4）
         let lineupRows = '';
         lineup.forEach(item => {
+            const posClass = String(item.posNum || '').length >= 3 ? 'cell-pos cell-pos-long' : 'cell-pos';
+            const rowClass = item.isDefenseOnly ? ' class="row-defense-only"' : '';
             lineupRows += `
-                <tr>
-                    <td class="cell-order">${item.order}</td>
-                    <td class="cell-pos">${item.posNum}</td>
+                <tr${rowClass}>
+                    <td class="cell-order">${escapeHTML(String(item.order))}</td>
+                    <td class="${posClass}">${escapeHTML(String(item.posNum))}</td>
                     <td class="cell-name">${escapeHTML(item.name)}</td>
-                    <td class="cell-number">${item.number}</td>
+                    <td class="cell-number">${escapeHTML(String(item.number))}</td>
                 </tr>
             `;
         });
-        // もしDHありで10行なら、さらにもう1行追加
-        if (simulatorMode === 10 && lineup.length < 10) {
-            lineupRows += `<tr><td class="cell-order">10</td><td class="cell-pos"></td><td class="cell-name"></td><td class="cell-number"></td></tr>`;
-        }
-        // 足りない枠がある場合の予備空行(通常9行+2行のバッファ、合計11行にしておく)
-        const totalRowsNeeded = simulatorMode === 10 ? 11 : 10;
-        const currentCount = lineup.length;
-        for (let j = currentCount; j < totalRowsNeeded; j++) {
+        for (let j = 0; j < blankRowsNeeded; j++) {
             lineupRows += `<tr><td class="cell-order"></td><td class="cell-pos"></td><td class="cell-name"></td><td class="cell-number"></td></tr>`;
         }
         
@@ -2731,19 +3440,27 @@ function handlePrintMemberTable() {
                     height: 5.2mm;
                 }
                 .table-lineup td {
-                    height: 7.2mm;
+                    height: ${lineupCellMm}mm;
                 }
                 .cell-order {
-                    font-size: 11px;
+                    font-size: ${Math.max(9, lineupFontPx - 2)}px;
                 }
                 .cell-pos {
-                    font-size: 14px;
+                    font-size: ${lineupFontPx}px;
+                }
+                .cell-pos-long {
+                    font-size: ${Math.min(10, Math.max(8, lineupFontPx - 2))}px;
+                    letter-spacing: -0.5px;
+                    white-space: nowrap;
                 }
                 .cell-name {
-                    font-size: 14px;
+                    font-size: ${lineupFontPx}px;
                 }
                 .cell-number {
-                    font-size: 14px;
+                    font-size: ${lineupFontPx}px;
+                }
+                .row-defense-only td {
+                    background-color: #f3f4f6;
                 }
                 
                 /* 控え選手 */
@@ -2767,7 +3484,7 @@ function handlePrintMemberTable() {
                     height: 3.5mm;
                 }
                 .table-bench td {
-                    height: 5.6mm;
+                    height: ${benchCellMm}mm;
                     font-size: 10.5px;
                 }
                 .cell-bench-name {
@@ -2835,6 +3552,7 @@ function handleExportJSON() {
     const currentPattern = getCurrentPattern();
     if (!currentPattern) return;
     
+    sanitizePattern(currentPattern);
     const exportData = {
         version: 'ants-sim-3.0',
         players: players,
@@ -2866,55 +3584,58 @@ function handleImportJSON(e) {
             }
             
             if (confirm('インポートを実行しますか？\n※既存の選手リストと配置データがマージ/追加されます。')) {
-                for (const newP of data.players) {
+                for (const newP of data.players || []) {
                     if (!players.some(p => p.id === newP.id || p.name === newP.name)) {
-                        players.push(newP);
+                        players.push({ ...newP, teamId: newP.teamId || currentTeamId });
                         await syncPlayerToDB(newP);
                     }
                 }
                 
+                let newPat;
                 if (data.version === 'ants-sim-3.0') {
-                    const newPat = data.pattern;
-                    newPat.id = 'pat_' + Date.now();
-                    newPat.name = newPat.name + ' (インポート)';
-                    patterns.push(newPat);
-                    currentPatternId = newPat.id;
-                    simulatorMode = newPat.mode;
-                    await autoSavePattern(newPat);
+                    newPat = sanitizePattern({
+                        ...data.pattern,
+                        id: 'pat_' + Date.now(),
+                        name: (data.pattern.name || 'データ') + ' (インポート)',
+                        teamId: data.pattern.teamId || currentTeamId
+                    });
                 } else if (data.version === 'ants-sim-2.0') {
-                    const newPat = data.pattern;
-                    newPat.id = 'pat_' + Date.now();
-                    newPat.name = newPat.name + ' (インポート)';
-                    newPat.mode = newPat.mode || 9;
-                    newPat.battingOrder = {};
-                    newPat.headerInfo = {};
-                    patterns.push(newPat);
-                    currentPatternId = newPat.id;
-                    simulatorMode = newPat.mode;
-                    await autoSavePattern(newPat);
+                    newPat = sanitizePattern({
+                        ...data.pattern,
+                        id: 'pat_' + Date.now(),
+                        name: (data.pattern.name || 'データ') + ' (インポート)',
+                        teamId: data.pattern.teamId || currentTeamId,
+                        mode: data.pattern.mode || 9,
+                        battingOrder: {},
+                        headerInfo: {}
+                    });
                 } else {
                     const oldPat = data.pattern;
                     const baseInning = oldPat.innings && oldPat.innings[0] ? oldPat.innings[0].positions : {};
-                    
-                    const newPat = {
+                    newPat = sanitizePattern({
                         id: 'pat_' + Date.now(),
-                        name: oldPat.name + ' (旧移行)',
+                        name: (oldPat.name || 'データ') + ' (旧移行)',
+                        teamId: currentTeamId,
                         mode: oldPat.mode || 9,
                         basePositions: baseInning,
                         customSubstitutions: [],
                         battingOrder: {},
                         headerInfo: {}
-                    };
-                    patterns.push(newPat);
-                    currentPatternId = newPat.id;
-                    simulatorMode = newPat.mode;
-                    await autoSavePattern(newPat);
+                    });
                 }
+
+                patterns.unshift(newPat);
+                currentPatternId = newPat.id;
+                currentRuleMode = newPat.ruleMode;
+                currentEdhCount = newPat.edhCount;
+                simulatorMode = newPat.mode;
+                await autoSavePattern(newPat);
                 
+                updatePatternSelectOptions();
                 updateModeUI();
                 initRuleFormSelects();
                 renderSimulator();
-                alert('インポートが完了しました。');
+                showToast('インポートが完了しました');
             }
         } catch (err) {
             console.error(err);
@@ -2929,6 +3650,9 @@ function handleImportJSON(e) {
 // イベントリスナー設定
 // ==========================================
 function setupEventListeners() {
+    if (isSimListenersInitialized) return;
+    isSimListenersInitialized = true;
+
     // 登録選手パネルのアコーディオン開閉
     const toggleHeader = document.getElementById('btn-toggle-players-panel');
     const panelContent = document.getElementById('players-panel-content');
@@ -2948,6 +3672,25 @@ function setupEventListeners() {
             toggleIcon.textContent = '▼';
         }
     }
+
+    // 詳細ツール折りたたみ (モバイル用)
+    const btnToggleTools = document.getElementById('btn-toggle-sim-tools');
+    const toolsDrawer = document.getElementById('sim-tools-drawer');
+    if (btnToggleTools && toolsDrawer) {
+        btnToggleTools.addEventListener('click', () => {
+            const isNowHidden = toolsDrawer.classList.toggle('hidden');
+            toolsDrawer.classList.toggle('flex', !isNowHidden);
+            btnToggleTools.setAttribute('aria-expanded', isNowHidden ? 'false' : 'true');
+            btnToggleTools.textContent = isNowHidden ? '⚙️ その他 ▼' : '⚙️ 閉じる ▲';
+        });
+    }
+
+    // 選択中バナー解除ボタン
+    document.getElementById('btn-cancel-sim-selection')?.addEventListener('click', () => {
+        selectedPlayerId = null;
+        selectedSourcePos = null;
+        renderSimulator();
+    });
 
     // タブ制御
     document.getElementById('tab-btn-setup')?.addEventListener('click', () => switchTab('setup'));
@@ -3007,12 +3750,58 @@ function setupEventListeners() {
     document.getElementById('btn-close-new-sim-modal')?.addEventListener('click', handleCloseNewSimModal);
     document.getElementById('btn-close-new-sim-modal-footer')?.addEventListener('click', handleCloseNewSimModal);
     document.getElementById('btn-create-new-sim')?.addEventListener('click', handleCreateNewSim);
+    document.querySelectorAll('input[name="new-sim-dh-mode"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const wrap = document.getElementById('new-sim-edh-count-wrap');
+            if (!wrap) return;
+            const checked = document.querySelector('input[name="new-sim-dh-mode"]:checked');
+            if (checked && checked.value === 'edh') wrap.classList.remove('hidden');
+            else wrap.classList.add('hidden');
+        });
+    });
 
     // パターン操作
     document.getElementById('sim-pattern-select')?.addEventListener('change', handlePatternSelectChange);
     document.getElementById('btn-save-sim-pattern')?.addEventListener('click', handleSavePattern);
     document.getElementById('btn-delete-sim-pattern')?.addEventListener('click', handleDeletePattern);
     document.getElementById('btn-refresh-sim-pattern')?.addEventListener('click', handleRefreshPlayerSnapshots);
+
+    // 保存データ名称変更モーダル
+    document.getElementById('btn-rename-sim-pattern')?.addEventListener('click', handleOpenRenamePatternModal);
+    document.getElementById('btn-close-rename-pattern-modal')?.addEventListener('click', handleCloseRenamePatternModal);
+    document.getElementById('btn-close-rename-pattern-modal-footer')?.addEventListener('click', handleCloseRenamePatternModal);
+    document.getElementById('btn-save-rename-pattern')?.addEventListener('click', handleSaveRenamePattern);
+    document.getElementById('rename-pattern-input')?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleSaveRenamePattern();
+    });
+    document.getElementById('sim-rename-pattern-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'sim-rename-pattern-modal') handleCloseRenamePatternModal();
+    });
+
+    // ポジション選手選択ピッカーモーダル
+    document.getElementById('btn-close-picker-modal')?.addEventListener('click', closePositionPicker);
+    document.getElementById('sim-position-picker-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'sim-position-picker-modal') closePositionPicker();
+    });
+    document.getElementById('btn-picker-clear')?.addEventListener('click', async () => {
+        if (!pickerTargetPos) return;
+        const pos = pickerTargetPos;
+        closePositionPicker();
+        await removePlayerFromMasterPosition(pos);
+        showToast(`${getPositionLabel(pos)}の選手をベンチに戻しました`);
+    });
+    document.getElementById('btn-picker-swap-mode')?.addEventListener('click', () => {
+        if (!pickerTargetPos) return;
+        const pat = getCurrentPattern();
+        const pos = pickerTargetPos;
+        const pId = pat && pat.basePositions ? pat.basePositions[pos] : null;
+        closePositionPicker();
+        if (pId) {
+            selectedPlayerId = pId;
+            selectedSourcePos = pos;
+            renderSimulator();
+        }
+    });
 
     // 選手編集モーダル
     document.getElementById('btn-close-edit-player-modal')?.addEventListener('click', handleCloseEditPlayerModal);
@@ -3025,36 +3814,17 @@ function setupEventListeners() {
         if (e.key === 'Enter') handleSaveEditPlayer();
     });
     
-    // モード切替
-    document.getElementById('btn-sim-mode-9')?.addEventListener('click', async () => {
-        if (simulatorMode !== 9) {
-            simulatorMode = 9;
-            updateModeUI();
-            const pat = getCurrentPattern();
-            if (pat) {
-                pat.mode = 9;
-                assignDefaultBattingOrder(pat);
-                await autoSavePattern(pat);
-            }
-            initRuleFormSelects();
-            renderSimulator();
-        }
-    });
-    
-    document.getElementById('btn-sim-mode-10')?.addEventListener('click', async () => {
-        if (simulatorMode !== 10) {
-            simulatorMode = 10;
-            updateModeUI();
-            const pat = getCurrentPattern();
-            if (pat) {
-                pat.mode = 10;
-                assignDefaultBattingOrder(pat);
-                await autoSavePattern(pat);
-            }
-            initRuleFormSelects();
-            renderSimulator();
-        }
-    });
+    // 試合形式切替 (通常 / DH / EDH)
+    document.getElementById('btn-sim-mode-normal')?.addEventListener('click', () => handleChangeRuleMode('normal'));
+    document.getElementById('btn-sim-mode-dh')?.addEventListener('click', () => handleChangeRuleMode('dh'));
+    document.getElementById('btn-sim-mode-edh')?.addEventListener('click', () => handleChangeRuleMode('edh'));
+
+    // EDH人数変更・全員打ち
+    document.getElementById('btn-edh-dec')?.addEventListener('click', () => handleChangeEdhCount(currentEdhCount - 1));
+    document.getElementById('btn-edh-inc')?.addEventListener('click', () => handleChangeEdhCount(currentEdhCount + 1));
+    document.getElementById('btn-edh-dec-inline')?.addEventListener('click', () => handleChangeEdhCount(currentEdhCount - 1));
+    document.getElementById('btn-edh-inc-inline')?.addEventListener('click', () => handleChangeEdhCount(currentEdhCount + 1));
+    document.getElementById('btn-edh-all')?.addEventListener('click', handleSetEdhAll);
     
     // JSON操作
     document.getElementById('btn-export-sim')?.addEventListener('click', handleExportJSON);

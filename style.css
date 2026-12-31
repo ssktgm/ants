@@ -98,13 +98,13 @@
 .sim-pos-slot {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 100px;
+  width: 96px;
   height: auto;
-  min-height: 48px;
-  background: rgba(255, 255, 255, 0.95);
+  min-height: 46px;
+  background: rgba(255, 255, 255, 0.96);
   border: 2px solid #b45309; /* amber-700 */
   border-radius: 8px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.14), 0 2px 4px -1px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -112,14 +112,78 @@
   padding: 4px;
   text-align: center;
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  transition: transform 0.15s ease-in-out, background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
   pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.sim-pos-slot:hover {
-  background: #fffbeb; /* amber-50 */
-  transform: translate(-50%, -50%) scale(1.05);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+.sim-pos-slot:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+@media (hover: hover) {
+  .sim-pos-slot:hover {
+    background: #fffbeb; /* amber-50 */
+    transform: translate(-50%, -50%) scale(1.05);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.14), 0 4px 6px -2px rgba(0, 0, 0, 0.06);
+  }
+}
+
+/* DH / EDH 専用カード型スロット（グラウンド下エリア用） */
+.sim-extra-slot {
+  position: relative;
+  min-height: 52px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #b45309; /* amber-700 */
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease-in-out, background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sim-extra-slot:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .sim-extra-slot:hover {
+    background: #fffbeb;
+    box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.1);
+  }
+}
+
+/* 打順バッジ（右上角） */
+.sim-pos-order-badge {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  height: 17px;
+  min-width: 17px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background-color: #d97706; /* amber-600 */
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sim-pos-order-badge.defense-only {
+  background-color: #475569; /* slate-600 */
 }
 
 /* ドラッグオーバー時のスタイル */
@@ -130,6 +194,13 @@
   transform: translate(-50%, -50%) scale(1.1);
 }
 
+.sim-extra-slot.drag-over {
+  background: #fef3c7;
+  border-color: #d97706;
+  border-style: dashed;
+  transform: scale(1.03);
+}
+
 .sim-pos-title {
   font-size: 10px;
   font-weight: 800;
@@ -138,6 +209,7 @@
   width: 100%;
   padding-bottom: 2px;
   margin-bottom: 2px;
+  line-height: 1.1;
 }
 
 .sim-pos-player {
@@ -150,21 +222,59 @@
   width: 100%;
 }
 
-/* ポジション位置定義（％指定） */
+/* ポジション位置定義（％指定：重なり・見切れ防止済） */
+.pos-lf { top: 20%; left: 17%; }
+.pos-cf { top: 12%; left: 50%; }
+.pos-rf { top: 20%; left: 83%; }
+.pos-ss { top: 38%; left: 33%; }
+.pos-2b { top: 38%; left: 67%; }
+.pos-3b { top: 60%; left: 18%; }
 .pos-p  { top: 58%; left: 50%; }
-.pos-c  { top: 92%; left: 50%; }
-.pos-1b { top: 58%; left: 74%; }
-.pos-2b { top: 38%; left: 63%; }
-.pos-3b { top: 58%; left: 26%; }
-.pos-ss { top: 38%; left: 37%; }
-.pos-lf { top: 22%; left: 20%; }
-.pos-cf { top: 14%; left: 50%; }
-.pos-rf { top: 22%; left: 80%; }
+.pos-1b { top: 60%; left: 82%; }
+.pos-c  { top: 86%; left: 50%; }
 
-/* DH制用の指名打者ポジション（グラウンド左下に絶対配置） */
+/* 旧DH絶対配置（互換用残置） */
 .pos-dh { top: 85%; left: 10%; }
 
-/* 交代で移動した選手の赤字強調（添付画像3の仕様） */
+/* スマホ幅（639px以下）の最適化 */
+@media (max-width: 639px) {
+  .sim-pos-slot {
+    width: 22%;
+    min-width: 66px;
+    max-width: 82px;
+    min-height: 38px;
+    padding: 2px 3px;
+    border-width: 1.5px;
+    border-radius: 6px;
+  }
+
+  .sim-pos-title {
+    font-size: 9px;
+    padding-bottom: 1px;
+    margin-bottom: 1px;
+  }
+
+  .sim-pos-player {
+    font-size: 10.5px;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .sim-pos-order-badge {
+    top: -6px;
+    right: -4px;
+    height: 15px;
+    min-width: 15px;
+    padding: 0 4px;
+    font-size: 9px;
+    line-height: 15px;
+  }
+}
+
+/* 交代で移動した選手の赤字強調 */
 .player-changed {
   color: #dc2626 !important; /* red-600 */
 }
@@ -176,12 +286,14 @@
   background-color: #f3f4f6;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
-  padding: 4px 8px;
+  padding: 6px 10px;
+  min-height: 36px;
   font-size: 13px;
   font-weight: 600;
   color: #374151;
   cursor: grab;
   user-select: none;
+  touch-action: manipulation;
   transition: all 0.15s ease;
 }
 
@@ -205,7 +317,8 @@
 }
 
 .sim-player-delete-btn {
-  margin-left: 6px;
+  margin-left: 8px;
+  padding: 2px 4px;
   color: #9ca3af;
   font-weight: bold;
   cursor: pointer;
@@ -217,9 +330,10 @@
 }
 
 .sim-player-edit-btn {
-  margin-left: 6px;
+  margin-left: 8px;
+  padding: 2px 4px;
   color: #9ca3af;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   transition: color 0.15s, transform 0.15s;
 }
