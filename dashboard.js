@@ -780,7 +780,7 @@ function setupDashboardUI() {
                             <select id="detail-player-select" class="border-2 border-blue-400 p-2 rounded-lg text-base sm:text-sm font-bold bg-white text-gray-800 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
                         </div>
                         <div class="text-[11px] sm:text-xs text-blue-700 font-semibold bg-blue-100/50 px-2.5 py-1 rounded-full border border-blue-200 self-start sm:self-auto">
-                            ※ありんこアントス所属選手のみ
+                            ※対象チーム所属選手のみ
                         </div>
                     </div>
 
@@ -4764,10 +4764,40 @@ function decodeScorerGamePlayByPlay(detailObj) {
     }
     const getPlayer = (id) => playerMap.get(parseInt(id, 10)) || { id: parseInt(id, 10), name: `選手${id}`, num: '' };
 
+    const topTeam = detailObj?.tn || te[0]?.disp || te[0]?.name || '先攻';
+    const botTeam = detailObj?.bn || te[1]?.disp || te[1]?.name || '後攻';
+    let isHomeTop = isHomeTeam(topTeam);
+    let isHomeBot = isHomeTeam(botTeam);
+    if (isHomeTop === isHomeBot) {
+        const topMatch = [detailObj?.tn, te[0]?.disp, te[0]?.name].some(n => isHomeTeam(n));
+        const botMatch = [detailObj?.bn, te[1]?.disp, te[1]?.name].some(n => isHomeTeam(n));
+        if (topMatch !== botMatch) {
+            isHomeTop = topMatch;
+            isHomeBot = botMatch;
+        }
+    }
+    if (isHomeTop === isHomeBot && detailObj?.gid != null && Array.isArray(allGames)) {
+        const matchedGame = allGames.find(g => String(g.id) === String(detailObj.gid));
+        if (matchedGame) {
+            const gmTop = isHomeTeam(matchedGame.team_first);
+            const gmBot = isHomeTeam(matchedGame.team_second);
+            if (gmTop !== gmBot) {
+                isHomeTop = gmTop;
+                isHomeBot = gmBot;
+            }
+        }
+    }
+
+    const homeSide = (isHomeTop && !isHomeBot) ? 0 : ((!isHomeTop && isHomeBot) ? 1 : -1);
     const gteams = Array.isArray(cf?.gteams) ? cf.gteams : [];
+    const gteamsForSide = [0, 1].map(side => (
+        (te[side]?.id != null ? gteams.find(x => x && String(x.id) === String(te[side].id)) : null) || gteams[side]
+    ));
+    const resolvedHomeTid = homeSide >= 0 ? (te[homeSide]?.id ?? gteamsForSide[homeSide]?.id ?? null) : null;
+
     const lineup = [[], []];
     [0, 1].forEach(side => {
-        const gt = gteams[side];
+        const gt = gteamsForSide[side];
         if (gt && Array.isArray(gt.players)) {
             lineup[side] = gt.players
                 .filter(gp => gp.ord >= 0)
@@ -4779,10 +4809,49 @@ function decodeScorerGamePlayByPlay(detailObj) {
         }
     });
 
-    const topTeam = detailObj?.tn || te[0]?.disp || te[0]?.name || '先攻';
-    const botTeam = detailObj?.bn || te[1]?.disp || te[1]?.name || '後攻';
-    const isHomeTop = isHomeTeam(topTeam);
-    const isHomeBot = isHomeTeam(botTeam);
+    const playersByIdGlobal = new Map((allPlayers || []).map(p => [String(p.id), p]));
+    const homeRosterIds = new Set();
+    const homeRosterNormNames = new Set();
+    const registerHomePlayer = (rawPid, fallbackName = '') => {
+        if (homeSide === -1) return;
+        const pidNum = parseInt(rawPid, 10);
+        if (!isNaN(pidNum) && pidNum > 0) {
+            homeRosterIds.add(String(pidNum));
+            const pmName = playerMap.get(pidNum)?.name;
+            if (pmName && pmName !== '不明') {
+                const nk = normalizePlayerNameKey(pmName);
+                if (nk) homeRosterNormNames.add(nk);
+            }
+            const dbName = playersByIdGlobal.get(String(pidNum))?.name;
+            if (dbName && dbName !== '不明') {
+                const nk = normalizePlayerNameKey(dbName);
+                if (nk) homeRosterNormNames.add(nk);
+            }
+        }
+        if (fallbackName && fallbackName !== '不明') {
+            const nk = normalizePlayerNameKey(fallbackName);
+            if (nk) homeRosterNormNames.add(nk);
+        }
+    };
+
+    if (homeSide !== -1) {
+        const homePlayers = gteamsForSide[homeSide]?.players;
+        if (Array.isArray(homePlayers)) {
+            homePlayers.forEach(gp => registerHomePlayer(gp?.id ?? gp?.pid));
+        }
+        if (resolvedHomeTid != null) {
+            const collectByTid = (arr) => {
+                if (!Array.isArray(arr)) return;
+                arr.forEach(row => {
+                    if (row?.tid != null && String(row.tid) !== String(resolvedHomeTid)) return;
+                    if (row?.tid == null) return;
+                    registerHomePlayer(row?.pid);
+                });
+            };
+            collectByTid(detailObj?.fld);
+            collectByTid(detailObj?.cat);
+        }
+    }
 
     const batterIdx = [0, 0];
     let battingSide = 0, inn = 0, ball = 0, strk = 0, out = 0, pitchSeq = 0;
@@ -4806,6 +4875,7 @@ function decodeScorerGamePlayByPlay(detailObj) {
     function processActionBody(str, curBatter, initialFielderPos = null) {
         const msgs = [];
         const errDetails = [];
+        const runnerActions = [];
         let lastPos = initialFielderPos !== undefined && initialFielderPos !== null ? String(initialFielderPos) : null;
         const re = /(J)(\d)([1-4a-g])|([OT])(\d)(\d)|(Th|Tb|Es|Ek|Ec|Ej|Eu)(\d+)|(Cb|Ch|Cf)/g;
         for (const m of str.matchAll(re)) {
@@ -4821,9 +4891,11 @@ function decodeScorerGamePlayByPlay(detailObj) {
                 if (to === 4) {
                     scores[battingSide]++;
                     msgs.push(`${fromLabel}生還`);
+                    runnerActions.push({ id: runnerObj?.id ?? null, name: rName, isOut: false });
                 } else if (from !== to) {
                     if (to >= 1 && to <= 3) runners[to] = runnerObj;
                     msgs.push(`${fromLabel}${to}塁へ`);
+                    runnerActions.push({ id: runnerObj?.id ?? null, name: rName, isOut: false });
                 }
             } else if (m[4] === 'O' || m[4] === 'T') {
                 const kind = m[4], from = parseInt(m[5], 10), to = parseInt(m[6], 10);
@@ -4836,6 +4908,7 @@ function decodeScorerGamePlayByPlay(detailObj) {
                     const fromLabel = from === 0 ? `打者${rName}` : `${from}塁ランナー${rName}`;
                     const toLabel = to === 4 ? '本塁' : (to > 0 ? `${to}塁` : '');
                     msgs.push(`${fromLabel}${toLabel}${kind === 'T' ? 'タッチアウト' : 'アウト'}`);
+                    runnerActions.push({ id: runnerObj?.id ?? null, name: rName, isOut: true });
                     if (from > 0) runners[from] = null;
                 }
             } else if (m[7]) {
@@ -4873,7 +4946,7 @@ function decodeScorerGamePlayByPlay(detailObj) {
                 }
             }
         }
-        return { msgs, errDetails };
+        return { msgs, errDetails, runnerActions };
     }
 
     const tokens = String(detailObj?.cd || '').split('=').filter(Boolean);
@@ -4882,11 +4955,13 @@ function decodeScorerGamePlayByPlay(detailObj) {
         let type = 'play';
         let isPitchOnly = false;
         let recordErrs = [];
+        let batterEvent = null;
+        let eventBatterId = null;
+        let eventBatterName = '';
+        let runnerActions = [];
 
         const fsSide = 1 - battingSide;
         const curTeamName = battingSide === 0 ? topTeam : botTeam;
-        const isHomeBatting = battingSide === 0 ? isHomeTop : isHomeBot;
-        const isHomeFielding = battingSide === 0 ? isHomeBot : isHomeTop;
         const curBatter = lineup[battingSide][batterIdx[battingSide]] || { name: '', num: '', id: null };
 
         if (/^I([tb])(\d+)$/.test(cd)) {
@@ -4925,6 +5000,9 @@ function decodeScorerGamePlayByPlay(detailObj) {
             const b = lineup[battingSide][batterIdx[battingSide]];
             sPlay = b ? `${ord}番${b.name}${b.num ? '#' + b.num : ''}` : `${ord}番`;
             type = 'batter';
+            batterEvent = 'pa_start';
+            eventBatterId = b?.id ?? null;
+            eventBatterName = b?.name || '';
         } else if (/^Iz/.test(cd)) {
             const len = lineup[battingSide].length || 9;
             runners[1] = lineup[battingSide][(batterIdx[battingSide] - 1 + len) % len];
@@ -4996,18 +5074,30 @@ function decodeScorerGamePlayByPlay(detailObj) {
             const initActor = ((k === 'Rr' || k === 'Rg') && /^[01]$/.test(cd[2])) ? cd[2] : '1';
             const res = processActionBody(cd.slice(2), curBatter, initActor);
             recordErrs = res.errDetails;
+            if (k === 'Rs' || k === 'Rd' || k === 'Rf') runnerActions = res.runnerActions;
             sPlay = (lbl ? [lbl, ...res.msgs] : res.msgs).join(' ') + ' ';
+        } else if (/^Sha#(\d+):/.test(cd)) {
+            const [, pid] = cd.match(/^Sha#(\d+):/);
+            const np = getPlayer(pid);
+            const existingOrd10 = lineup[battingSide].find(p => p && p.ord === 10);
+            const targetOp = existingOrd10 || lineup[battingSide][batterIdx[battingSide]];
+            const ord = targetOp?.ord ?? batterIdx[battingSide];
+            sPlay = `${ord + 1}番${targetOp?.name || ''}に代打${np.name}${np.num ? '#' + np.num : ''}`;
+            upsertLineupByOrd(battingSide, ord, { ...targetOp, ord, id: parseInt(pid, 10), name: np.name, num: np.num });
+            batterEvent = 'pinch_hit';
+            eventBatterId = parseInt(pid, 10);
+            eventBatterName = np.name;
+            if (battingSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^Sh([0-9a-z])#(\d+):/.test(cd)) {
             const [, oChr, pid] = cd.match(/^Sh([0-9a-z])#(\d+):/);
             const ord = parseInt(oChr, 36);
             const np = getPlayer(pid), op = lineup[battingSide].find(p => p && p.ord === ord);
             sPlay = `${ord + 1}番${op?.name || ''}に代打${np.name}${np.num ? '#' + np.num : ''}`;
             upsertLineupByOrd(battingSide, ord, { ...op, ord, id: parseInt(pid, 10), name: np.name, num: np.num });
-        } else if (/^Sha#(\d+):/.test(cd)) {
-            const [, pid] = cd.match(/^Sha#(\d+):/);
-            const np = getPlayer(pid), ord = batterIdx[battingSide], op = lineup[battingSide][ord];
-            sPlay = `${ord + 1}番${op?.name || ''}に代打${np.name}${np.num ? '#' + np.num : ''}`;
-            upsertLineupByOrd(battingSide, op?.ord ?? ord, { ...op, ord: op?.ord ?? ord, id: parseInt(pid, 10), name: np.name, num: np.num });
+            batterEvent = 'pinch_hit';
+            eventBatterId = parseInt(pid, 10);
+            eventBatterName = np.name;
+            if (battingSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^Sr([0-9a-z])#(\d+):/.test(cd)) {
             const [, oChr, pid] = cd.match(/^Sr([0-9a-z])#(\d+):/);
             const ord = parseInt(oChr, 36);
@@ -5021,35 +5111,41 @@ function decodeScorerGamePlayByPlay(detailObj) {
             }
             sPlay = `${baseFound}${op?.name || ''}に代走${np.name}${np.num ? '#' + np.num : ''}`;
             upsertLineupByOrd(battingSide, ord, { ...op, ord, id: parseInt(pid, 10), name: np.name, num: np.num });
+            if (battingSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^S(ih|ir)(\d)#(\d+):/.test(cd)) {
             const [, st, pos, pid] = cd.match(/^S(ih|ir)(\d)#(\d+):/);
             const np = getPlayer(pid);
             const slot = lineup[fsSide].find(p => p && p.id === parseInt(pid, 10));
             if (slot) slot.pos = parseInt(pos, 10);
             sPlay = `${st === 'ih' ? '代打' : '代走'}${np.name}が${SCORER_POS_NAMES[pos] || ''}へ`;
+            if (fsSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^Sk(\d)(\d)#(\d+):/.test(cd)) {
             const [, p1, p2, pid] = cd.match(/^Sk(\d)(\d)#(\d+):/);
             const np = getPlayer(pid);
             const slot = lineup[fsSide].find(p => p && p.id === parseInt(pid, 10));
             if (slot) slot.pos = parseInt(p2, 10);
             sPlay = `${SCORER_POS_NAMES[p1] || ''}${np.name}が${SCORER_POS_NAMES[p2] || ''}へ`;
+            if (fsSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^Skh(\d)#(\d+):/.test(cd)) {
             const [, p2, pid] = cd.match(/^Skh(\d)#(\d+):/);
             const np = getPlayer(pid);
             const slot = lineup[fsSide].find(p => p && p.id === parseInt(pid, 10));
             if (slot) slot.pos = parseInt(p2, 10);
             sPlay = `${np.name}が${SCORER_POS_NAMES[p2] || ''}へ`;
+            if (fsSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^Sd([0-9a-z])(\d)#(\d+):/.test(cd)) {
             const [, oChr, pos, pid] = cd.match(/^Sd([0-9a-z])(\d)#(\d+):/);
             const ord = parseInt(oChr, 36);
             const np = getPlayer(pid), op = lineup[fsSide].find(p => p && p.ord === ord);
             sPlay = `${ord + 1}番${op?.name || ''}に代わり${np.name}が${SCORER_POS_NAMES[pos] || ''}へ`;
             upsertLineupByOrd(fsSide, ord, { ...op, ord, pos: parseInt(pos, 10), id: parseInt(pid, 10), name: np.name, num: np.num });
+            if (fsSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^Sda(\d)#(\d+):/.test(cd)) {
             const [, pos, pid] = cd.match(/^Sda(\d)#(\d+):/);
             const np = getPlayer(pid), ord = 10, op = lineup[fsSide].find(p => p && p.ord === ord);
             sPlay = `${ord + 1}番${op?.name || ''}に代わり${np.name}が${SCORER_POS_NAMES[pos] || ''}へ`;
             upsertLineupByOrd(fsSide, ord, { ...op, ord, pos: parseInt(pos, 10), id: parseInt(pid, 10), name: np.name, num: np.num });
+            if (fsSide === homeSide) registerHomePlayer(pid, np.name);
         } else if (/^W/.test(cd)) {
             isPitchOnly = true;
             if (cd === 'Wtf') sPlay = `${curTeamName}：チーム初安打 `;
@@ -5063,6 +5159,9 @@ function decodeScorerGamePlayByPlay(detailObj) {
             }
         }
 
+        const tokenIsHomeBatting = battingSide === 0 ? isHomeTop : isHomeBot;
+        const tokenIsHomeFielding = battingSide === 0 ? isHomeBot : isHomeTop;
+
         recordErrs.forEach(errItem => {
             const fielder = errItem.pos !== undefined ? findFielderByPos(fsSide, errItem.pos) : null;
             errorEvents.push({
@@ -5070,14 +5169,20 @@ function decodeScorerGamePlayByPlay(detailObj) {
                 posName: errItem.posName,
                 fielderName: fielder?.name || '',
                 play: sPlay.trim(),
-                isHomeFielding
+                isHomeFielding: tokenIsHomeFielding
             });
         });
 
         const rnrMask = getRnrBitmask();
         pcl.push({
             inn, ball, strk, out, rnr: rnrMask, trun: scores[0], brun: scores[1],
-            isHomeBatting, isHomeFielding, currentBatterName: curBatter.name,
+            isHomeBatting: tokenIsHomeBatting,
+            isHomeFielding: tokenIsHomeFielding,
+            currentBatterName: batterEvent === 'pinch_hit' ? eventBatterName : curBatter.name,
+            batterEvent,
+            batterId: eventBatterId,
+            batterName: eventBatterName,
+            runnerActions,
             codes: [{ cd, pli: { sPlay } }]
         });
 
@@ -5088,7 +5193,7 @@ function decodeScorerGamePlayByPlay(detailObj) {
                 cd,
                 inningLabel: currentInningLabel,
                 half: battingSide === 0 ? 'top' : 'bot',
-                isHomeBatting,
+                isHomeBatting: tokenIsHomeBatting,
                 text: trimmedPlay,
                 scoreTop: scores[0],
                 scoreBot: scores[1],
@@ -5133,9 +5238,10 @@ function decodeScorerGamePlayByPlay(detailObj) {
         botTeam,
         isHomeTop,
         isHomeBot,
-        homeTid: isHomeTop && !isHomeBot
-            ? (te[0]?.id ?? gteams[0]?.id ?? null)
-            : (isHomeBot && !isHomeTop ? (te[1]?.id ?? gteams[1]?.id ?? null) : null),
+        homeSide,
+        homeTid: resolvedHomeTid,
+        homeRosterIds,
+        homeRosterNormNames,
         ti: detailObj?.ti || '',
         bi: detailObj?.bi || '',
         maxInnings,
@@ -5525,12 +5631,28 @@ function handleDetailDataLoad() {
     reader.readAsText(file);
 }
 
+function isInvalidBatterDisplayName(name) {
+    const trimmed = String(name || '').trim();
+    if (!trimmed || trimmed === '不明') return true;
+    return /に代わり|に代打|に代走|が(?:ピッチャー|キャッチャー|ファースト|セカンド|サード|ショート|レフト|センター|ライト|DH|指名打者)へ/.test(trimmed);
+}
+
+function isBatterBucketEmpty(b) {
+    return !b || (
+        b.pa === 0 && b.ab === 0 && b.hits === 0 &&
+        b.strikeout === 0 && b.walk === 0 &&
+        b.groundout === 0 && b.flyout === 0 && b.otherout === 0 &&
+        b.rbi === 0
+    );
+}
+
 // 複数または単一のデコード済み試合データから詳細集計オブジェクトを構築
 function aggregateDecodedGames(decodedList) {
     const result = {
         innings: {}, // e.g. '1回': { ours: 0, opp: 0 }
         batters: {}, // key: normalizedPlayerName
         batterDisplayNames: {},
+        homeRosterNormNames: new Set(),
         steals: {},
         errors: {
             byInning: {},
@@ -5550,6 +5672,7 @@ function aggregateDecodedGames(decodedList) {
     };
 
     const ensureBatterBucket = (displayName) => {
+        if (isInvalidBatterDisplayName(displayName)) return null;
         const normKey = normalizePlayerNameKey(displayName);
         if (!normKey) return null;
         if (!result.batters[normKey]) {
@@ -5569,14 +5692,18 @@ function aggregateDecodedGames(decodedList) {
 
     decodedList.forEach(decoded => {
         const { meta, pcl, errorEvents, fld, playerMap } = decoded;
+        const isLegacy = Boolean(meta.isLegacy);
         const hasHomeTeamInGame = (meta.isHomeTop && !meta.isHomeBot) || (!meta.isHomeTop && meta.isHomeBot);
-        // 複数試合合算時は紅白戦（「ありんこ vs アントス」等）を集計から除外
-        if (decodedList.length > 1) {
-            const t1 = (meta.topTeam || '').trim(), t2 = (meta.botTeam || '').trim();
-            if (t1 === 'ありんこ' || t1 === 'アントス' || t2 === 'ありんこ' || t2 === 'アントス' ||
-                (meta.isHomeTop && meta.isHomeBot) || (meta.title || '').includes('紅白')) {
-                return;
-            }
+        const t1 = (meta.topTeam || '').trim(), t2 = (meta.botTeam || '').trim();
+        const isIntraSquadGame = Boolean(
+            (meta.isHomeTop && meta.isHomeBot) ||
+            t1 === 'ありんこ' || t1 === 'アントス' || t2 === 'ありんこ' || t2 === 'アントス' ||
+            (meta.title || '').includes('紅白')
+        );
+
+        // 複数試合合算時は紅白戦・自チーム非該当試合を集計から除外
+        if (decodedList.length > 1 && !isLegacy && (!hasHomeTeamInGame || isIntraSquadGame)) {
+            return;
         }
 
         // 1. イニング別得失点の集計 (公式スコア sc に基づく)
@@ -5592,7 +5719,28 @@ function aggregateDecodedGames(decodedList) {
             else { bucket.ourRuns += topNum + botNum; }
         }
 
-        // 2. エラー状況の集計 (守備側が自チームの場合、またはチーム不明時は両方)
+        // 単一試合表示でも先攻・後攻ともに対象チームに一致しない場合は別チーム選手・失策を集計しない
+        if (!isLegacy && !meta.isHomeTop && !meta.isHomeBot) {
+            return;
+        }
+
+        const gameHomeRosterIds = meta.homeRosterIds instanceof Set ? meta.homeRosterIds : null;
+        const gameHomeRosterNames = meta.homeRosterNormNames instanceof Set ? meta.homeRosterNormNames : null;
+        if (gameHomeRosterNames && hasHomeTeamInGame) {
+            gameHomeRosterNames.forEach(nk => { if (nk) result.homeRosterNormNames.add(nk); });
+        }
+
+        const isAllowedHomeName = (name) => {
+            if (isInvalidBatterDisplayName(name)) return false;
+            const nk = normalizePlayerNameKey(name);
+            if (!nk) return false;
+            if (hasHomeTeamInGame && gameHomeRosterNames && gameHomeRosterNames.size > 0) {
+                return gameHomeRosterNames.has(nk);
+            }
+            return true;
+        };
+
+        // 2. エラー状況の集計 (守備側が自チームの場合)
         const gameErrCountByPlayer = new Map();
         let gameRecordedErrTotal = 0;
         errorEvents.forEach(ev => {
@@ -5602,7 +5750,7 @@ function aggregateDecodedGames(decodedList) {
             const posLbl = ev.posName || 'その他';
             result.errors.byPosition[posLbl] = (result.errors.byPosition[posLbl] || 0) + 1;
 
-            if (ev.fielderName) {
+            if (ev.fielderName && isAllowedHomeName(ev.fielderName)) {
                 const normKey = normalizePlayerNameKey(ev.fielderName);
                 gameErrCountByPlayer.set(normKey, (gameErrCountByPlayer.get(normKey) || 0) + 1);
                 if (!result.errors.byPlayer[normKey]) result.errors.byPlayer[normKey] = [];
@@ -5615,14 +5763,21 @@ function aggregateDecodedGames(decodedList) {
 
         // fld[] (Scorer公式守備集計) からプレイログで拾いきれなかった失策を補完 (対象試合でまだ未記録の不足分がある場合のみ)
         const ourScErrors = meta.isHomeTop ? (meta.topSum?.e || 0) : (meta.isHomeBot ? (meta.botSum?.e || 0) : 0);
-        if (Array.isArray(fld) && (gameRecordedErrTotal === 0 || (ourScErrors > 0 && gameRecordedErrTotal < ourScErrors))) {
+        if (!isLegacy && (hasHomeTeamInGame || isIntraSquadGame) && Array.isArray(fld) && (gameRecordedErrTotal === 0 || (ourScErrors > 0 && gameRecordedErrTotal < ourScErrors))) {
             const fldByPlayer = new Map();
             fld.forEach(f => {
-                if (meta.homeTid != null && f.tid != null && String(f.tid) !== String(meta.homeTid)) return;
+                const fPid = parseInt(f.pid, 10);
+                const pName = playerMap.get(fPid)?.name || allPlayers.find(p => p.id == f.pid)?.name;
+                if (meta.homeTid != null && f.tid != null) {
+                    if (String(f.tid) !== String(meta.homeTid)) return;
+                } else if (hasHomeTeamInGame && gameHomeRosterIds && gameHomeRosterIds.size > 0) {
+                    const pidAllowed = !isNaN(fPid) && gameHomeRosterIds.has(String(fPid));
+                    const nameAllowed = Boolean(pName && gameHomeRosterNames?.has(normalizePlayerNameKey(pName)));
+                    if (!pidAllowed && !nameAllowed) return;
+                }
                 const errCnt = Array.isArray(f.st) ? (parseInt(f.st[4], 10) || 0) : 0;
                 if (errCnt <= 0) return;
-                const pName = playerMap.get(parseInt(f.pid, 10))?.name || allPlayers.find(p => p.id == f.pid)?.name;
-                if (!pName) return;
+                if (!pName || isInvalidBatterDisplayName(pName)) return;
                 const normKey = normalizePlayerNameKey(pName);
                 const posLabel = FLD_POS_NAMES[f.st[0]] || '守備';
                 if (!fldByPlayer.has(normKey)) fldByPlayer.set(normKey, { total: 0, items: [] });
@@ -5653,18 +5808,39 @@ function aggregateDecodedGames(decodedList) {
         // 3. 打席・打球方向・得点圏・カウント別・盗塁の集計
         let currentInnLbl = '1回表';
         let currentBatterName = null;
+        let currentBatterKey = null;
         let currentBatterBucket = null;
+        let currentPaKey = null;
+        let currentPaBucket = null;
+        let currentPaInScoringPos = false;
+        let currentPaHasResult = false;
         let prePitchBall = 0;
         let prePitchStrk = 0;
 
+        const resetBatterState = () => {
+            currentBatterName = null;
+            currentBatterKey = null;
+            currentBatterBucket = null;
+            currentPaKey = null;
+            currentPaBucket = null;
+            currentPaInScoringPos = false;
+            currentPaHasResult = false;
+        };
+
         pcl.forEach(play => {
             const rnr = play.rnr;
-            const onlyAntsFilter = !hasHomeTeamInGame || play.isHomeBatting;
+            const onlyAntsFilter = isLegacy ? true : (hasHomeTeamInGame ? Boolean(play.isHomeBatting) : Boolean(meta.isHomeTop && meta.isHomeBot));
 
             (play.codes || []).forEach(c => {
                 const cd = c.cd || '';
                 const text = (c.pli?.sPlay || '').trim();
                 if (!text) {
+                    if (/^I[tb]\d+$/.test(cd) || /^A[tb]\d+/.test(cd) || cd === 'Ah' || cd === 'Nb') {
+                        resetBatterState();
+                        prePitchBall = 0;
+                        prePitchStrk = 0;
+                        return;
+                    }
                     prePitchBall = play.ball;
                     prePitchStrk = play.strk;
                     return;
@@ -5673,42 +5849,114 @@ function aggregateDecodedGames(decodedList) {
                 const innMatch = text.match(/^(\d+回(?:表|ｳﾗ|裏))/);
                 if (innMatch) currentInnLbl = innMatch[1];
 
-                // 打席開始
-                const batterMatch = text.match(/^\d+番(.+?)(?:#\d+)?$/);
-                if (batterMatch) {
+                // イニング開始/終了・試合終了・打者送りで打席状態をリセット
+                if (/^I[tb]\d+$/.test(cd) || /^A[tb]\d+/.test(cd) || cd === 'Ah' || cd === 'Nb') {
+                    resetBatterState();
+                    prePitchBall = 0;
+                    prePitchStrk = 0;
+                    return;
+                }
+
+                const isSubText = isInvalidBatterDisplayName(text) || /に代わり|に代打|に代走/.test(text);
+                const phMatch = text.match(/^\d+番.+?に代打(.+?)(?:#\d+)?$/);
+                const batterMatch = (!phMatch && !isSubText) ? text.match(/^\d+番(.+?)(?:#\d+)?$/) : null;
+
+                // 打席開始 (cd === 'Na' 優先。旧 sysdata23 等のみテキスト判定をフォールバック許可)
+                if (play.batterEvent === 'pa_start' || cd === 'Na' || (isLegacy && !play.batterEvent && batterMatch)) {
                     if (onlyAntsFilter) {
-                        currentBatterName = batterMatch[1].trim();
-                        currentBatterBucket = ensureBatterBucket(currentBatterName);
-                        if (currentBatterBucket) {
-                            currentBatterBucket.pa++;
-                            if (isScoringPosition(rnr)) currentBatterBucket.chances.pa++;
+                        const rawName = (play.batterName || (batterMatch ? batterMatch[1] : '') || (text.match(/^\d+番(.+?)(?:#\d+)?$/)?.[1] || '')).trim();
+                        if (isAllowedHomeName(rawName)) {
+                            const bKey = normalizePlayerNameKey(rawName);
+                            const bBucket = ensureBatterBucket(rawName);
+                            if (bBucket) {
+                                currentBatterName = rawName;
+                                currentBatterKey = bKey;
+                                currentBatterBucket = bBucket;
+                                currentBatterBucket.pa++;
+                                const inScoringPos = isScoringPosition(rnr);
+                                if (inScoringPos) currentBatterBucket.chances.pa++;
+                                currentPaKey = bKey;
+                                currentPaBucket = bBucket;
+                                currentPaInScoringPos = inScoringPos;
+                                currentPaHasResult = false;
+                            } else {
+                                resetBatterState();
+                            }
+                        } else {
+                            resetBatterState();
                         }
                     } else {
-                        currentBatterName = null;
-                        currentBatterBucket = null;
+                        resetBatterState();
                     }
                     prePitchBall = 0;
                     prePitchStrk = 0;
                     return;
                 }
 
-                // 代打時にも現在打者を切り替え
-                const phMatch = text.match(/^\d+番.+?に代打(.+?)(?:#\d+)?$/);
-                if (phMatch && onlyAntsFilter) {
-                    currentBatterName = phMatch[1].trim();
-                    currentBatterBucket = ensureBatterBucket(currentBatterName);
+                // 代打時 (Na → Sh の場合は元打者から PA を引き継ぎ、Sh → Na の場合は次回 Na で計上)
+                if (play.batterEvent === 'pinch_hit' || /^Sh(?:a|[0-9a-z])#\d+:/.test(cd) || (isLegacy && !play.batterEvent && phMatch)) {
+                    if (onlyAntsFilter) {
+                        const phName = (play.batterName || (phMatch ? phMatch[1] : '')).trim();
+                        if (isAllowedHomeName(phName)) {
+                            const newKey = normalizePlayerNameKey(phName);
+                            const newBucket = ensureBatterBucket(phName);
+                            if (newBucket) {
+                                if (currentPaBucket && !currentPaHasResult && currentPaBucket !== newBucket) {
+                                    currentPaBucket.pa = Math.max(0, currentPaBucket.pa - 1);
+                                    if (currentPaInScoringPos) {
+                                        currentPaBucket.chances.pa = Math.max(0, currentPaBucket.chances.pa - 1);
+                                    }
+                                    if (currentPaKey && isBatterBucketEmpty(currentPaBucket)) {
+                                        delete result.batters[currentPaKey];
+                                        delete result.batterDisplayNames[currentPaKey];
+                                    }
+                                    newBucket.pa++;
+                                    const nextScoringPos = currentPaInScoringPos || isScoringPosition(rnr);
+                                    if (nextScoringPos) newBucket.chances.pa++;
+                                    currentPaKey = newKey;
+                                    currentPaBucket = newBucket;
+                                    currentPaInScoringPos = nextScoringPos;
+                                }
+                                currentBatterName = phName;
+                                currentBatterKey = newKey;
+                                currentBatterBucket = newBucket;
+                            }
+                        }
+                    }
+                    prePitchBall = play.ball;
+                    prePitchStrk = play.strk;
+                    return;
+                }
+
+                // 守備交代 (Sd/Sda/Sk/Skh/Sih/Sir) や代走 (Sr) 等の交代イベントは打者集計から完全に除外
+                if (/^S/.test(cd) || (isLegacy && isSubText)) {
+                    prePitchBall = play.ball;
+                    prePitchStrk = play.strk;
+                    return;
                 }
 
                 // 盗塁集計
-                if (onlyAntsFilter && (cd.startsWith('Rs') || cd.startsWith('Rf') || cd.startsWith('Rd') || text.includes('盗塁'))) {
-                    const runnerMatch = text.match(/(?:ランナー|打者)([^0-9\s]+(?:\s[^0-9\s]+)?)(?:\d+塁|本塁|$)/);
-                    if (runnerMatch) {
-                        const rNorm = normalizePlayerNameKey(runnerMatch[1]);
-                        if (rNorm && rNorm !== '打者') {
+                if (onlyAntsFilter && (cd.startsWith('Rs') || cd.startsWith('Rf') || cd.startsWith('Rd') || (!/^S/.test(cd) && text.includes('盗塁')))) {
+                    if (Array.isArray(play.runnerActions) && play.runnerActions.length > 0) {
+                        play.runnerActions.forEach(ra => {
+                            if (!isAllowedHomeName(ra?.name)) return;
+                            const rNorm = normalizePlayerNameKey(ra.name);
+                            if (!rNorm || rNorm === '打者') return;
                             if (!result.steals[rNorm]) result.steals[rNorm] = { attempts: 0, success: 0, fail: 0 };
                             result.steals[rNorm].attempts++;
-                            if (text.includes('失敗') || text.includes('アウト')) result.steals[rNorm].fail++;
+                            if (ra.isOut || text.includes('失敗')) result.steals[rNorm].fail++;
                             else result.steals[rNorm].success++;
+                        });
+                    } else {
+                        const runnerMatch = text.match(/(?:ランナー|打者)([^0-9\s]+(?:\s[^0-9\s]+)?)(?:\d+塁|本塁|$)/);
+                        if (runnerMatch && isAllowedHomeName(runnerMatch[1])) {
+                            const rNorm = normalizePlayerNameKey(runnerMatch[1]);
+                            if (rNorm && rNorm !== '打者') {
+                                if (!result.steals[rNorm]) result.steals[rNorm] = { attempts: 0, success: 0, fail: 0 };
+                                result.steals[rNorm].attempts++;
+                                if (text.includes('失敗') || text.includes('アウト')) result.steals[rNorm].fail++;
+                                else result.steals[rNorm].success++;
+                            }
                         }
                     }
                 }
@@ -5723,6 +5971,16 @@ function aggregateDecodedGames(decodedList) {
 
                     const isAtBatResult = /^(H[1-4]|Go|Gob|Fo|Fob|Fof|Fol|Ko|Bb|Db|K[wpt])/.test(cd);
                     if (isAtBatResult) {
+                        if (!currentPaBucket) {
+                            currentBatterBucket.pa++;
+                            const inScoringPos = isScoringPosition(rnr);
+                            if (inScoringPos) currentBatterBucket.chances.pa++;
+                            currentPaKey = currentBatterKey;
+                            currentPaBucket = currentBatterBucket;
+                            currentPaInScoringPos = inScoringPos;
+                        }
+                        currentPaHasResult = true;
+
                         const countKey = `${Math.min(3, prePitchBall)}-${Math.min(2, prePitchStrk)}`;
                         if (!result.counts[countKey]) result.counts[countKey] = { pa: 0, hits: 0 };
                         result.counts[countKey].pa++;
@@ -5788,7 +6046,7 @@ function parseScorerData(data) {
     const pclData = safeJsonParse(sys23.va, null);
     if (!pclData || !Array.isArray(pclData.pcl)) return null;
     return aggregateDecodedGames([{
-        meta: { date: '', isHomeTop: false, isHomeBot: false, maxInnings: 0, topInnings: [], botInnings: [] },
+        meta: { date: '', isLegacy: true, isHomeTop: false, isHomeBot: false, maxInnings: 0, topInnings: [], botInnings: [] },
         pcl: pclData.pcl,
         errorEvents: [],
         fld: [],
@@ -5869,19 +6127,42 @@ function initDetailAnalysisUI() {
     const playerSelect = document.getElementById('detail-player-select');
     if (!playerSelect) return;
 
-    const antsNormNames = allPlayers.map(p => normalizePlayerNameKey(p.name));
-    const keys = Object.keys(parsedDetailData.batters);
+    const allowedHomeNormNames = new Set();
+    if (parsedDetailData.homeRosterNormNames instanceof Set && parsedDetailData.homeRosterNormNames.size > 0) {
+        parsedDetailData.homeRosterNormNames.forEach(nk => { if (nk) allowedHomeNormNames.add(nk); });
+    } else {
+        // 旧 sysdata23 等で試合単位の自チーム名簿が無い場合は、現在の絞り込み済み自チーム成績出場選手を使用
+        const playersById = new Map((allPlayers || []).map(p => [String(p.id), p]));
+        const addFromStats = (list) => {
+            (list || []).forEach(s => {
+                const name = playersById.get(String(s.player_id))?.name || s.player_name || '';
+                const nk = normalizePlayerNameKey(name);
+                if (nk && name !== '不明' && !isInvalidBatterDisplayName(name)) {
+                    allowedHomeNormNames.add(nk);
+                }
+            });
+        };
+        addFromStats(currentFiltered.bStats);
+        addFromStats(currentFiltered.pStats);
+        addFromStats(currentFiltered.fStats);
+    }
 
+    const keys = Object.keys(parsedDetailData.batters);
     const filteredKeys = keys.filter(normKey => {
-        if (antsNormNames.length === 0) return true;
-        return antsNormNames.some(an => an && (normKey.includes(an) || an.includes(normKey)));
+        const displayName = parsedDetailData.batterDisplayNames[normKey] || normKey;
+        if (isInvalidBatterDisplayName(displayName)) return false;
+        if (allowedHomeNormNames.size === 0) return false;
+        return allowedHomeNormNames.has(normKey);
     });
-    const targetKeys = (filteredKeys.length > 0 ? filteredKeys : keys).sort((a, b) =>
+    const targetKeys = filteredKeys.sort((a, b) =>
         (parsedDetailData.batterDisplayNames[a] || a).localeCompare(parsedDetailData.batterDisplayNames[b] || b)
     );
 
     if (targetKeys.length === 0) {
-        playerSelect.innerHTML = '<option value="">該当する選手がいません</option>';
+        playerSelect.innerHTML = '<option value="">該当する対象チームの選手がいません</option>';
+        playerSelect.value = '';
+        playerSelect.onchange = null;
+        renderPlayerDetailReport('');
         return;
     }
 
@@ -5892,6 +6173,8 @@ function initDetailAnalysisUI() {
 
     if (prevSelected && targetKeys.includes(prevSelected)) {
         playerSelect.value = prevSelected;
+    } else {
+        playerSelect.value = targetKeys[0];
     }
 
     playerSelect.onchange = function(e) {
@@ -5902,17 +6185,18 @@ function initDetailAnalysisUI() {
 }
 
 async function renderPlayerDetailReport(playerKey) {
-    if (!parsedDetailData || !playerKey) return;
+    if (!parsedDetailData) return;
     await loadChartJs();
 
-    const normKey = normalizePlayerNameKey(playerKey);
-    const bData = parsedDetailData.batters[normKey] || parsedDetailData.batters[playerKey] || {
+    const normKey = playerKey ? normalizePlayerNameKey(playerKey) : '';
+    const emptyData = {
         pa: 0, ab: 0, hits: 0, strikeout: 0, walk: 0,
         groundout: 0, flyout: 0, otherout: 0, rbi: 0,
         chances: { pa: 0, hits: 0, rbi: 0 },
         directions: { left: 0, center: 0, right: 0, inner: 0, other: 0 },
         counts: {}
     };
+    const bData = (normKey && (parsedDetailData.batters[normKey] || parsedDetailData.batters[playerKey])) || emptyData;
 
     document.getElementById('stat-p-hits').textContent = bData.hits;
     document.getElementById('stat-p-strikeouts').textContent = bData.strikeout;
@@ -5925,42 +6209,48 @@ async function renderPlayerDetailReport(playerKey) {
     const avg = ab > 0 ? (bData.hits / ab) : 0;
     document.getElementById('stat-p-avg').textContent = avg.toFixed(3).replace(/^0/, '');
 
-    if (detailCharts.playerBattingResult) detailCharts.playerBattingResult.destroy();
-    const ctxBatting = document.getElementById('chart-detail-player-batting-result').getContext('2d');
-    detailCharts.playerBattingResult = new window.Chart(ctxBatting, {
-        type: 'doughnut',
-        data: {
-            labels: ['安打', '三振', 'ゴロ', 'フライ', '四死球', '他'],
-            datasets: [{
-                data: [bData.hits, bData.strikeout, bData.groundout, bData.flyout, bData.walk || 0, bData.otherout],
-                backgroundColor: ['#10B981', '#EF4444', '#FBBF24', '#3B82F6', '#6366F1', '#9CA3AF']
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } }
-        }
-    });
+    if (detailCharts.playerBattingResult) { detailCharts.playerBattingResult.destroy(); detailCharts.playerBattingResult = null; }
+    const battingCanvas = document.getElementById('chart-detail-player-batting-result');
+    if (battingCanvas && normKey) {
+        const ctxBatting = battingCanvas.getContext('2d');
+        detailCharts.playerBattingResult = new window.Chart(ctxBatting, {
+            type: 'doughnut',
+            data: {
+                labels: ['安打', '三振', 'ゴロ', 'フライ', '四死球', '他'],
+                datasets: [{
+                    data: [bData.hits, bData.strikeout, bData.groundout, bData.flyout, bData.walk || 0, bData.otherout],
+                    backgroundColor: ['#10B981', '#EF4444', '#FBBF24', '#3B82F6', '#6366F1', '#9CA3AF']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
 
-    if (detailCharts.playerDirection) detailCharts.playerDirection.destroy();
-    const dirData = [bData.directions.left, bData.directions.center, bData.directions.right, bData.directions.inner, bData.directions.other];
-    const ctxDir = document.getElementById('chart-detail-player-direction').getContext('2d');
-    detailCharts.playerDirection = new window.Chart(ctxDir, {
-        type: 'doughnut',
-        data: {
-            labels: ['レフト', 'センター', 'ライト', '内野・投捕', 'その他'],
-            datasets: [{
-                data: dirData,
-                backgroundColor: ['#EC4899', '#3B82F6', '#14B8A6', '#F59E0B', '#8B5CF6']
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } }
-        }
-    });
+    if (detailCharts.playerDirection) { detailCharts.playerDirection.destroy(); detailCharts.playerDirection = null; }
+    const dirCanvas = document.getElementById('chart-detail-player-direction');
+    if (dirCanvas && normKey) {
+        const dirData = [bData.directions.left, bData.directions.center, bData.directions.right, bData.directions.inner, bData.directions.other];
+        const ctxDir = dirCanvas.getContext('2d');
+        detailCharts.playerDirection = new window.Chart(ctxDir, {
+            type: 'doughnut',
+            data: {
+                labels: ['レフト', 'センター', 'ライト', '内野・投捕', 'その他'],
+                datasets: [{
+                    data: dirData,
+                    backgroundColor: ['#EC4899', '#3B82F6', '#14B8A6', '#F59E0B', '#8B5CF6']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } }
+            }
+        });
+    }
 
     const chancePa = bData.chances.pa;
     const chanceHits = bData.chances.hits;
@@ -5969,16 +6259,12 @@ async function renderPlayerDetailReport(playerKey) {
     document.getElementById('stat-p-chance-detail').textContent = `${chancePa}打席 ${chanceHits}安打`;
     document.getElementById('stat-p-rbi').textContent = bData.rbi;
 
-    let playerSteals = parsedDetailData.steals[normKey] || { attempts: 0, success: 0, fail: 0 };
-    if (playerSteals.attempts === 0) {
-        const matchStealKey = Object.keys(parsedDetailData.steals).find(k => normKey.includes(k) || k.includes(normKey));
-        if (matchStealKey) playerSteals = parsedDetailData.steals[matchStealKey];
-    }
+    const playerSteals = (normKey && parsedDetailData.steals[normKey]) || { attempts: 0, success: 0, fail: 0 };
     const stealRate = playerSteals.attempts > 0 ? (playerSteals.success / playerSteals.attempts * 100) : 0;
     document.getElementById('stat-p-steal-rate').textContent = stealRate.toFixed(1) + '%';
     document.getElementById('stat-p-steal-detail').textContent = `成功 ${playerSteals.success} / 企図 ${playerSteals.attempts}`;
 
-    const playerErrors = parsedDetailData.errors.byPlayer[normKey] || [];
+    const playerErrors = (normKey && parsedDetailData.errors.byPlayer[normKey]) || [];
     document.getElementById('stat-p-errors-count').textContent = `${playerErrors.length} 件`;
 
     const errorsDetailEl = document.getElementById('stat-p-errors-detail');
@@ -6000,25 +6286,28 @@ async function renderPlayerDetailReport(playerKey) {
     const pas = allCounts.map(c => playerCounts[c] ? playerCounts[c].pa : 0);
     const hits = allCounts.map(c => playerCounts[c] ? playerCounts[c].hits : 0);
 
-    if (detailCharts.playerCount) detailCharts.playerCount.destroy();
-    const ctxCount = document.getElementById('chart-detail-player-count').getContext('2d');
-    detailCharts.playerCount = new window.Chart(ctxCount, {
-        type: 'bar',
-        data: {
-            labels: allCounts,
-            datasets: [
-                { label: '打席数', data: pas, backgroundColor: 'rgba(99, 102, 241, 0.6)' },
-                { label: '安打数', data: hits, backgroundColor: 'rgba(16, 185, 129, 0.8)' }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } },
-            scales: {
-                x: { ticks: { font: { size: 10 } } },
-                y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } } }
+    if (detailCharts.playerCount) { detailCharts.playerCount.destroy(); detailCharts.playerCount = null; }
+    const countCanvas = document.getElementById('chart-detail-player-count');
+    if (countCanvas && normKey) {
+        const ctxCount = countCanvas.getContext('2d');
+        detailCharts.playerCount = new window.Chart(ctxCount, {
+            type: 'bar',
+            data: {
+                labels: allCounts,
+                datasets: [
+                    { label: '打席数', data: pas, backgroundColor: 'rgba(99, 102, 241, 0.6)' },
+                    { label: '安打数', data: hits, backgroundColor: 'rgba(16, 185, 129, 0.8)' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'top', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } },
+                scales: {
+                    x: { ticks: { font: { size: 10 } } },
+                    y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } } }
+                }
             }
-        }
-    });
+        });
+    }
 }
