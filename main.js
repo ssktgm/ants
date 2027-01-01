@@ -330,55 +330,14 @@ function initAppDOM() {
         document.getElementById('btn-logout-att')?.addEventListener('click', handleLogout);
         document.getElementById('btn-change-password-menu')?.addEventListener('click', openChangePasswordModal);
 
-        // メニューのレイアウト調整（縦並びのリスト化）
-        const menuContainer = document.getElementById('app-menu-view')?.querySelector('.space-y-4');
-        if (menuContainer) {
-            menuContainer.className = 'w-full max-w-xs mx-auto space-y-3 mt-4';
-        }
-
-        const btnDispatch = document.getElementById('btn-app-dispatch');
-        if (btnDispatch) {
-            btnDispatch.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-blue-600 hover:bg-blue-700 hover:shadow-lg text-white text-left';
-            btnDispatch.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">🚗</span><span>配車調整</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
-        }
-
-        const btnAttendance = document.getElementById('btn-app-attendance');
-        if (btnAttendance) {
-            btnAttendance.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-green-600 hover:bg-green-700 hover:shadow-lg text-white text-left';
-            btnAttendance.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">📅</span><span>出欠管理</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
-        }
-
-        const btnSimulator = document.getElementById('btn-app-simulator');
-        if (btnSimulator) {
-            btnSimulator.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-amber-600 hover:bg-amber-700 hover:shadow-lg text-white text-left';
-            btnSimulator.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">⚾</span><span>ポジション設定</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
-            btnSimulator.onclick = () => {
-                switchAuthScreen('position-simulator-view');
-                initPositionSimulator();
-            };
-        }
-
-        const btnInfo = document.getElementById('btn-app-info');
-        if (btnInfo) {
-            btnInfo.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-teal-600 hover:bg-teal-700 hover:shadow-lg text-white text-left';
-            btnInfo.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">ℹ️</span><span>Info</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
-            btnInfo.onclick = async () => {
-                await withLoading(async () => {
-                    await initInfoApp({ supabaseClient, currentUser, currentUserRole });
-                }, 'Info画面を準備中...');
-                switchAuthScreen('info-view');
-            };
-        }
-
-        const btnTraining = document.getElementById('btn-app-training');
-        if (btnTraining) {
-            btnTraining.className = 'flex items-center justify-between w-full px-5 py-3.5 rounded-xl shadow-md transition duration-200 font-bold bg-rose-600 hover:bg-rose-700 hover:shadow-lg text-white text-left';
-            btnTraining.innerHTML = '<div class="flex items-center space-x-3 text-base sm:text-lg"><span class="text-2xl">⏱️</span><span>トレーニング</span></div><span class="text-white/60 text-sm font-normal">❯</span>';
-            btnTraining.onclick = () => {
-                switchAuthScreen('training-view');
-                initTrainingApp();
-            };
-        }
+        document.getElementById('btn-app-simulator')?.addEventListener('click', () => {
+            switchAuthScreen('position-simulator-view');
+            initPositionSimulator();
+        });
+        document.getElementById('btn-app-training')?.addEventListener('click', () => {
+            switchAuthScreen('training-view');
+            initTrainingApp();
+        });
         document.getElementById('btn-back-to-menu-training')?.addEventListener('click', () => switchAuthScreen('app-menu-view'));
         document.getElementById('btn-logout-training')?.addEventListener('click', handleLogout);
 

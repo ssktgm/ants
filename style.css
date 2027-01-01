@@ -646,16 +646,17 @@ thead .dash-sticky-col {
 }
 
 .ants-menu-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  min-height: 60px;
-  padding: 12px 14px;
+  min-height: 56px;
+  padding: 10px 14px 10px 16px;
   background-color: var(--ants-surface);
   border: 1px solid var(--ants-border);
-  border-left: 3px solid var(--ants-navy);
   border-radius: 12px;
   text-align: left;
   color: var(--ants-text);
@@ -663,12 +664,26 @@ thead .dash-sticky-col {
   transition: border-color 160ms var(--ants-ease), background-color 160ms var(--ants-ease), box-shadow 160ms var(--ants-ease), transform 160ms var(--ants-ease);
 }
 
+.ants-menu-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3.5px;
+  background-color: var(--ants-navy);
+  transition: background-color 160ms var(--ants-ease);
+}
+
 .ants-menu-card:hover {
   border-color: #c3cfe2;
-  border-left-color: var(--ants-teal-trim);
   background-color: #fafbfe;
   box-shadow: 0 6px 16px -8px rgba(30, 43, 122, 0.22);
   transform: translateY(-1px);
+}
+
+.ants-menu-card:hover::before {
+  background-color: var(--ants-teal-trim);
 }
 
 .ants-menu-card:focus-visible {
@@ -677,8 +692,8 @@ thead .dash-sticky-col {
 }
 
 .ants-menu-card-icon {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   background-color: var(--ants-navy-tint);
   color: var(--ants-navy);
@@ -689,8 +704,8 @@ thead .dash-sticky-col {
   font-size: 18px;
 }
 
-.ants-menu-card--admin {
-  border-left-color: var(--ants-text-secondary);
+.ants-menu-card--admin::before {
+  background-color: var(--ants-text-secondary);
 }
 
 .ants-menu-card--admin .ants-menu-card-icon {
