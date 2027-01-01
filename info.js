@@ -311,13 +311,13 @@ function updateAdminControlsVisibility() {
     const userBadgeEl = document.getElementById('info-user-role-badge');
     if (userBadgeEl) {
         if (currentUserRole === 'admin') {
-            userBadgeEl.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-purple-100 text-purple-700 border border-purple-200';
+            userBadgeEl.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-white/15 text-white border border-white/25';
             userBadgeEl.textContent = '管理者 (編集可)';
         } else if (canManageInfo) {
-            userBadgeEl.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-teal-100 text-teal-700 border border-teal-200';
+            userBadgeEl.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-[#00A58B]/25 text-[#A7F3D0] border border-[#00A58B]/50';
             userBadgeEl.textContent = '編集可';
         } else {
-            userBadgeEl.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-gray-100 text-gray-700 border border-gray-200';
+            userBadgeEl.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-white/10 text-[#C7D2FE] border border-white/20';
             userBadgeEl.textContent = '閲覧専用';
         }
     }
@@ -570,9 +570,9 @@ function renderCategoryFilters() {
     container.innerHTML = categories.map(cat => {
         const isActive = activeFilter === cat;
         const activeClass = isActive 
-            ? 'bg-teal-600 text-white shadow-sm font-bold' 
-            : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200';
-        return `<button class="info-cat-btn px-3.5 py-1.5 text-xs rounded-full transition-all cursor-pointer ${activeClass}" data-category="${cat}">${cat}</button>`;
+            ? 'bg-[#1E2B7A] text-white shadow-sm font-bold border border-[#1E2B7A]' 
+            : 'bg-white text-[#4B5565] hover:bg-[#EEF1FA] hover:text-[#1E2B7A] border border-[#DCE3EE]';
+        return `<button class="info-cat-btn px-3.5 py-1.5 text-xs rounded-full transition-colors cursor-pointer ${activeClass}" data-category="${cat}">${cat}</button>`;
     }).join('');
 
     container.querySelectorAll('.info-cat-btn').forEach(btn => {
@@ -623,29 +623,29 @@ function renderDocuments() {
         const categoryColor = getCategoryBadgeColor(doc.category);
         const fileCount = doc.files ? doc.files.length : 0;
         return `
-            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition-all p-5 flex flex-col justify-between group">
+            <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm hover:shadow-md hover:border-[#C7D2FE] transition-[box-shadow,border-color] p-5 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-2.5">
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${categoryColor}">
                             ${doc.category || 'その他'}
                         </span>
-                        <span class="text-[11px] text-gray-400 font-mono">更新: ${doc.updated_at || '-'}</span>
+                        <span class="text-[11px] text-[#5C6678] font-mono ants-tabular">更新: ${doc.updated_at || '-'}</span>
                     </div>
-                    <h3 class="text-base font-bold text-gray-900 mb-2 group-hover:text-teal-600 transition-colors line-clamp-2">
+                    <h3 class="text-base font-bold text-[#141A26] mb-2 group-hover:text-[#1E2B7A] transition-colors line-clamp-2">
                         ${escapeHtml(doc.title)}
                     </h3>
-                    <p class="text-xs text-gray-600 line-clamp-3 mb-3 leading-relaxed">
+                    <p class="text-xs text-[#4B5565] line-clamp-3 mb-3 leading-relaxed">
                         ${escapeHtml(doc.summary || doc.content.slice(0, 100))}
                     </p>
                     ${fileCount > 0 ? `
-                    <div class="flex items-center gap-1.5 text-[11px] text-gray-500 mb-3 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200">
+                    <div class="flex items-center gap-1.5 text-[11px] text-[#4B5565] mb-3 bg-[#F4F6FA] px-2.5 py-1 rounded-lg border border-[#DCE3EE]">
                         <span>📎 添付ファイル:</span>
-                        <span class="font-bold text-teal-700">${fileCount} 件</span>
+                        <span class="font-bold text-[#1E2B7A] ants-tabular">${fileCount} 件</span>
                     </div>
                     ` : ''}
                 </div>
-                <div class="pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <button class="btn-view-doc inline-flex items-center text-xs font-bold text-teal-600 hover:text-teal-700 transition cursor-pointer" data-id="${doc.id}">
+                <div class="pt-3 border-t border-[#DCE3EE] flex items-center justify-between">
+                    <button class="btn-view-doc inline-flex items-center text-xs font-bold text-[#1E2B7A] hover:text-[#21349E] transition-colors cursor-pointer" data-id="${doc.id}">
                         <span>閲覧する</span>
                         <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                     </button>
@@ -756,29 +756,29 @@ function renderLinks() {
         const icon = link.icon || '🔗';
         const displayUrl = link.url ? link.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
         return `
-            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition-all p-5 flex flex-col justify-between group">
+            <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm hover:shadow-md hover:border-[#C7D2FE] transition-[box-shadow,border-color] p-5 flex flex-col justify-between group">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center text-xl shrink-0 border border-teal-100 shadow-xs">
+                        <div class="w-10 h-10 rounded-xl bg-[#EEF1FA] flex items-center justify-center text-xl shrink-0 border border-[#C7D2FE] shadow-sm">
                             ${icon}
                         </div>
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${categoryColor}">
                             ${link.category || 'その他'}
                         </span>
                     </div>
-                    <h3 class="text-base font-bold text-gray-900 mb-1.5 group-hover:text-teal-600 transition-colors">
+                    <h3 class="text-base font-bold text-[#141A26] mb-1.5 group-hover:text-[#1E2B7A] transition-colors">
                         ${escapeHtml(link.title)}
                     </h3>
-                    <p class="text-xs text-gray-400 font-mono mb-2 truncate" title="${escapeHtml(link.url)}">
+                    <p class="text-xs text-[#5C6678] font-mono mb-2 truncate" title="${escapeHtml(link.url)}">
                         ${escapeHtml(displayUrl)}
                     </p>
-                    <p class="text-xs text-gray-600 leading-relaxed mb-4 line-clamp-3">
+                    <p class="text-xs text-[#4B5565] leading-relaxed mb-4 line-clamp-3">
                         ${escapeHtml(link.description || '説明はありません')}
                     </p>
                 </div>
-                <div class="pt-3 border-t border-gray-100 flex items-center justify-between">
+                <div class="pt-3 border-t border-[#DCE3EE] flex items-center justify-between">
                     <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" 
-                       class="inline-flex items-center text-xs font-bold bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white px-3 py-1.5 rounded-lg transition duration-150 cursor-pointer">
+                       class="inline-flex items-center text-xs font-bold bg-[#EEF1FA] hover:bg-[#1E2B7A] text-[#1E2B7A] hover:text-white border border-[#C7D2FE] px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer">
                         <span>サイトを開く</span>
                         <svg class="w-3.5 h-3.5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                     </a>
@@ -1034,17 +1034,17 @@ function switchEditorTab(tab) {
     const previewArea = document.getElementById('doc-preview-content');
 
     if (tab === 'write') {
-        writeBtn?.classList.add('bg-white', 'text-teal-700', 'shadow-xs');
-        writeBtn?.classList.remove('text-gray-500');
-        previewBtn?.classList.remove('bg-white', 'text-teal-700', 'shadow-xs');
-        previewBtn?.classList.add('text-gray-500');
+        writeBtn?.classList.remove('text-teal-700', 'text-gray-500', 'text-[#5C6678]');
+        writeBtn?.classList.add('bg-white', 'text-[#1E2B7A]', 'shadow-sm');
+        previewBtn?.classList.remove('bg-white', 'text-teal-700', 'text-[#1E2B7A]', 'shadow-sm');
+        previewBtn?.classList.add('text-[#5C6678]');
         textarea?.classList.remove('hidden');
         previewArea?.classList.add('hidden');
     } else {
-        previewBtn?.classList.add('bg-white', 'text-teal-700', 'shadow-xs');
-        previewBtn?.classList.remove('text-gray-500');
-        writeBtn?.classList.remove('bg-white', 'text-teal-700', 'shadow-xs');
-        writeBtn?.classList.add('text-gray-500');
+        previewBtn?.classList.remove('text-teal-700', 'text-gray-500', 'text-[#5C6678]');
+        previewBtn?.classList.add('bg-white', 'text-[#1E2B7A]', 'shadow-sm');
+        writeBtn?.classList.remove('bg-white', 'text-teal-700', 'text-[#1E2B7A]', 'shadow-sm');
+        writeBtn?.classList.add('text-[#5C6678]');
         textarea?.classList.add('hidden');
         previewArea?.classList.remove('hidden');
         if (previewArea && textarea) {
@@ -1115,16 +1115,16 @@ function switchTopEditorTab(tab) {
     const previewArea = document.getElementById('top-preview-content');
 
     if (tab === 'write') {
-        writeBtn?.classList.add('bg-white', 'text-teal-700', 'shadow-xs');
+        writeBtn?.classList.add('bg-white', 'text-[#1E2B7A]', 'shadow-sm');
         writeBtn?.classList.remove('text-gray-500');
-        previewBtn?.classList.remove('bg-white', 'text-teal-700', 'shadow-xs');
+        previewBtn?.classList.remove('bg-white', 'text-[#1E2B7A]', 'shadow-sm');
         previewBtn?.classList.add('text-gray-500');
         textarea?.classList.remove('hidden');
         previewArea?.classList.add('hidden');
     } else {
-        previewBtn?.classList.add('bg-white', 'text-teal-700', 'shadow-xs');
+        previewBtn?.classList.add('bg-white', 'text-[#1E2B7A]', 'shadow-sm');
         previewBtn?.classList.remove('text-gray-500');
-        writeBtn?.classList.remove('bg-white', 'text-teal-700', 'shadow-xs');
+        writeBtn?.classList.remove('bg-white', 'text-[#1E2B7A]', 'shadow-sm');
         writeBtn?.classList.add('text-gray-500');
         textarea?.classList.add('hidden');
         previewArea?.classList.remove('hidden');
@@ -1346,12 +1346,12 @@ function setupInfoEventListeners() {
     function setActiveTab(tab) {
         currentTab = tab;
         [tabDocs, tabSurveys, tabLinks].forEach(t => {
-            if (t) t.className = 'px-4 py-2 font-bold text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors flex items-center space-x-2 cursor-pointer';
+            if (t) t.className = 'px-4 py-2 font-bold text-[#5C6678] hover:text-[#111827] border-b-2 border-transparent transition-colors flex items-center space-x-2 cursor-pointer shrink-0';
         });
         [viewDocs, viewSurveys, viewLinks].forEach(v => v?.classList.add('hidden'));
 
         if (tab === 'docs') {
-            tabDocs.className = 'px-4 py-2 font-bold text-teal-600 border-b-2 border-teal-600 transition-colors flex items-center space-x-2 cursor-pointer';
+            tabDocs.className = 'px-4 py-2 font-bold text-[#1E2B7A] border-b-2 border-[#1E2B7A] transition-colors flex items-center space-x-2 cursor-pointer shrink-0';
             viewDocs?.classList.remove('hidden');
             if (btnNew) {
                 btnNew.classList.remove('hidden');
@@ -1359,12 +1359,12 @@ function setupInfoEventListeners() {
             }
             if (btnSurveyNew) btnSurveyNew.classList.add('hidden');
         } else if (tab === 'surveys') {
-            tabSurveys.className = 'px-4 py-2 font-bold text-teal-600 border-b-2 border-teal-600 transition-colors flex items-center space-x-2 cursor-pointer';
+            tabSurveys.className = 'px-4 py-2 font-bold text-[#1E2B7A] border-b-2 border-[#1E2B7A] transition-colors flex items-center space-x-2 cursor-pointer shrink-0';
             viewSurveys?.classList.remove('hidden');
             if (btnNew) btnNew.classList.add('hidden');
             if (btnSurveyNew && canManageInfo) btnSurveyNew.classList.remove('hidden');
         } else {
-            tabLinks.className = 'px-4 py-2 font-bold text-teal-600 border-b-2 border-teal-600 transition-colors flex items-center space-x-2 cursor-pointer';
+            tabLinks.className = 'px-4 py-2 font-bold text-[#1E2B7A] border-b-2 border-[#1E2B7A] transition-colors flex items-center space-x-2 cursor-pointer shrink-0';
             viewLinks?.classList.remove('hidden');
             if (btnNew) {
                 btnNew.classList.remove('hidden');

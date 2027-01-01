@@ -801,9 +801,9 @@ function updateModeUI() {
     const btnDecInline = document.getElementById('btn-edh-dec-inline');
     const btnIncInline = document.getElementById('btn-edh-inc-inline');
 
-    const activeCls = 'px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-amber-600 text-white transition whitespace-nowrap';
-    const inactiveCls = 'px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-white text-gray-700 hover:bg-gray-50 transition whitespace-nowrap';
-    const borderL = ' border-l border-gray-300';
+    const activeCls = 'px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-[#1E2B7A] text-white transition-colors whitespace-nowrap';
+    const inactiveCls = 'px-2.5 sm:px-3 py-1.5 text-xs font-bold bg-white text-[#4B5565] hover:bg-[#F4F6FA] transition-colors whitespace-nowrap';
+    const borderL = ' border-l border-[#DCE3EE]';
 
     if (btnNormal) btnNormal.className = currentRuleMode === 'normal' ? activeCls : inactiveCls;
     if (btnDh) btnDh.className = (currentRuleMode === 'dh' ? activeCls : inactiveCls) + borderL;
@@ -1313,9 +1313,9 @@ function renderBattingOrderList(pattern) {
         
         const row = document.createElement('div');
         if (player) {
-            row.className = 'flex items-center justify-between gap-2 bg-amber-50/50 border border-amber-100 rounded-lg p-2 text-xs transition-colors duration-150';
+            row.className = 'flex items-center justify-between gap-2 bg-[#EEF1FA]/70 border border-[#C7D2FE] rounded-lg p-2 text-xs transition-colors duration-150';
         } else {
-            row.className = 'flex items-center justify-between gap-2 bg-gray-50/50 border border-dashed border-gray-200 rounded-lg p-2 text-xs text-gray-400 transition-colors duration-150';
+            row.className = 'flex items-center justify-between gap-2 bg-[#F4F6FA] border border-dashed border-[#DCE3EE] rounded-lg p-2 text-xs text-[#5C6678] transition-colors duration-150';
         }
         
         // 矢印ボタンエリア（スマホタップ配慮サイズ）
@@ -1324,14 +1324,14 @@ function renderBattingOrderList(pattern) {
         
         const btnUp = document.createElement('button');
         btnUp.type = 'button';
-        btnUp.className = 'min-w-[36px] min-h-[36px] flex items-center justify-center bg-amber-100 hover:bg-amber-200 disabled:opacity-30 disabled:cursor-not-allowed text-amber-900 font-bold rounded-lg text-xs leading-none transition shadow-sm';
+        btnUp.className = 'min-w-[36px] min-h-[36px] flex items-center justify-center bg-[#EEF1FA] hover:bg-[#E0E7FF] disabled:opacity-30 disabled:cursor-not-allowed text-[#1E2B7A] border border-[#C7D2FE] font-bold rounded-lg text-xs leading-none transition-colors shadow-sm';
         btnUp.textContent = '▲';
         if (ord === 1) btnUp.disabled = true;
         btnUp.addEventListener('click', () => handleSwapBattingOrder(ord, 'up'));
         
         const btnDown = document.createElement('button');
         btnDown.type = 'button';
-        btnDown.className = 'min-w-[36px] min-h-[36px] flex items-center justify-center bg-amber-100 hover:bg-amber-200 disabled:opacity-30 disabled:cursor-not-allowed text-amber-900 font-bold rounded-lg text-xs leading-none transition shadow-sm';
+        btnDown.className = 'min-w-[36px] min-h-[36px] flex items-center justify-center bg-[#EEF1FA] hover:bg-[#E0E7FF] disabled:opacity-30 disabled:cursor-not-allowed text-[#1E2B7A] border border-[#C7D2FE] font-bold rounded-lg text-xs leading-none transition-colors shadow-sm';
         btnDown.textContent = '▼';
         if (ord === maxOrder) btnDown.disabled = true;
         btnDown.addEventListener('click', () => handleSwapBattingOrder(ord, 'down'));
@@ -1344,21 +1344,21 @@ function renderBattingOrderList(pattern) {
             const numText = player.number ? `#${player.number} ` : '';
             playerDisplay = `
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="bg-amber-600 text-white font-bold rounded-full w-6 h-6 shrink-0 flex items-center justify-center text-[11px]">${ord}</span>
-                    <span class="font-bold text-gray-800 truncate">${numText}${escapeHTML(player.name)}</span>
+                    <span class="bg-[#1E2B7A] text-white font-bold rounded-full w-6 h-6 shrink-0 flex items-center justify-center text-[11px] ants-tabular">${ord}</span>
+                    <span class="font-bold text-[#141A26] truncate">${numText}${escapeHTML(player.name)}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                    <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded whitespace-nowrap">${escapeHTML(posLabel)}</span>
+                    <span class="text-[10px] bg-white border border-[#C7D2FE] text-[#1E2B7A] font-bold px-1.5 py-0.5 rounded whitespace-nowrap">${escapeHTML(posLabel)}</span>
                 </div>
             `;
         } else {
             playerDisplay = `
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <span class="bg-gray-400 text-white font-bold rounded-full w-6 h-6 shrink-0 flex items-center justify-center text-[11px]">${ord}</span>
-                    <span class="italic text-gray-400">（未設定）</span>
+                    <span class="bg-[#94A3B8] text-white font-bold rounded-full w-6 h-6 shrink-0 flex items-center justify-center text-[11px] ants-tabular">${ord}</span>
+                    <span class="italic text-[#5C6678]">（未設定）</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                    <span class="text-[10px] bg-gray-100 text-gray-400 font-bold px-1.5 py-0.5 rounded whitespace-nowrap">${escapeHTML(posLabel)}</span>
+                    <span class="text-[10px] bg-white border border-[#DCE3EE] text-[#5C6678] font-bold px-1.5 py-0.5 rounded whitespace-nowrap">${escapeHTML(posLabel)}</span>
                 </div>
             `;
         }
@@ -1450,7 +1450,7 @@ function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
         const code = posNum ? `交代 (${posNum})` : '交代';
         
         const desc = isHTML 
-            ? `<span class="font-bold text-amber-900">${escapeHTML(outName)}</span>に代わって<span class="font-bold text-amber-900">${escapeHTML(inName)}</span>`
+            ? `<span class="font-bold text-[#1E2B7A]">${escapeHTML(outName)}</span>に代わって<span class="font-bold text-[#1E2B7A]">${escapeHTML(inName)}</span>`
             : `${outName}に代わって${inName}`;
             
         const fullDesc = `${posLabel}の${outName}に代わりまして、${inName}が入ります。`;
@@ -1470,7 +1470,7 @@ function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
             const player = getPlayerInfo(pId, pat);
             if (player) {
                 const name = isHTML 
-                    ? `<span class="font-bold text-amber-900">${escapeHTML(player.name)}</span>` 
+                    ? `<span class="font-bold text-[#1E2B7A]">${escapeHTML(player.name)}</span>` 
                     : player.name;
                 steps.push(`${name}が${getPositionLabel(toPos, edhCount)}`);
             }
@@ -1498,7 +1498,7 @@ function getRuleSummaryText(rule, tempPositions, isHTML, pattern = null) {
         
         const code = `${num1}⇔${num2}`;
         const desc = isHTML
-            ? `<span class="font-bold text-amber-900">${escapeHTML(name1)}</span>と<span class="font-bold text-amber-900">${escapeHTML(name2)}</span>の入れ替え`
+            ? `<span class="font-bold text-[#1E2B7A]">${escapeHTML(name1)}</span>と<span class="font-bold text-[#1E2B7A]">${escapeHTML(name2)}</span>の入れ替え`
             : `${name1}と${name2}の入れ替え`;
             
         const fullDesc = `${label1}の${name1}と${label2}の${name2}が入れ替わります。`;
@@ -1537,7 +1537,7 @@ function renderSubRulesList(pattern) {
         const card = document.createElement('div');
         card.className = `sub-rule-card ${rule.active ? 'active' : ''}`;
         
-        const nameDisplay = rule.name ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded leading-none inline-block mb-1 border border-amber-200/50">${escapeHTML(rule.name)}</span>` : '';
+        const nameDisplay = rule.name ? `<span class="text-[10px] font-bold text-[#1E2B7A] bg-[#EEF1FA] px-1.5 py-0.5 rounded leading-none inline-block mb-1 border border-[#C7D2FE]">${escapeHTML(rule.name)}</span>` : '';
         
         card.innerHTML = `
             <div class="flex items-center gap-2">
@@ -1592,8 +1592,8 @@ function renderAnnouncementLogs(pattern) {
         const item = document.createElement('div');
         item.className = 'announcement-item';
         item.innerHTML = `
-            <span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-mono shrink-0">${escapeHTML(textObj.code)}</span>
-            <span class="text-xs font-semibold truncate text-amber-900">${namePrefix}${escapeHTML(textObj.fullDesc)}</span>
+            <span class="bg-[#1E2B7A] text-white text-[10px] px-1.5 py-0.5 rounded font-mono ants-tabular shrink-0">${escapeHTML(textObj.code)}</span>
+            <span class="text-xs font-semibold truncate text-[#1E2B7A]">${namePrefix}${escapeHTML(textObj.fullDesc)}</span>
         `;
         container.appendChild(item);
     });
@@ -1615,7 +1615,7 @@ function renderRotationQuickButtons() {
         const shortLabel = POSITION_SHORT_LABELS[pos];
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'px-2 py-1.5 min-h-[34px] text-xs font-bold bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg transition';
+        btn.className = 'px-2 py-1.5 min-h-[34px] text-xs font-bold bg-[#EEF1FA] hover:bg-[#E0E7FF] active:bg-[#C7D2FE] text-[#1E2B7A] border border-[#C7D2FE] rounded-lg transition-colors';
         btn.textContent = shortLabel ? `${num}${shortLabel}` : num;
         btn.addEventListener('click', () => {
             const cur = rotInput.value.trim();
@@ -1868,13 +1868,13 @@ function switchTab(tabName) {
     const panelSubrules = document.getElementById('panel-subrules');
     
     if (tabName === 'setup') {
-        tabSetup.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-amber-600 text-white transition';
-        tabSubrules.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-white text-gray-700 border-l hover:bg-gray-50 transition';
+        tabSetup.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-[#1E2B7A] text-white transition-colors';
+        tabSubrules.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-white text-[#4B5565] border-l border-[#DCE3EE] hover:bg-[#F4F6FA] transition-colors';
         panelSetup.classList.remove('hidden');
         panelSubrules.classList.add('hidden');
     } else {
-        tabSetup.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-white text-gray-700 transition';
-        tabSubrules.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-amber-600 text-white border-l hover:bg-gray-50 transition font-bold';
+        tabSetup.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-white text-[#4B5565] hover:bg-[#F4F6FA] transition-colors';
+        tabSubrules.className = 'flex-1 py-2 px-3 text-center text-sm font-bold bg-[#1E2B7A] text-white border-l border-[#DCE3EE] transition-colors';
         panelSetup.classList.add('hidden');
         panelSubrules.classList.remove('hidden');
     }
@@ -2076,9 +2076,9 @@ function openPositionPicker(pos) {
             benchPlayers.forEach(player => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'min-h-[44px] px-2.5 py-2 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-950 font-bold text-xs sm:text-sm text-left transition flex items-center gap-1.5 truncate';
+                btn.className = 'min-h-[44px] px-2.5 py-2 rounded-lg border border-[#C7D2FE] bg-[#EEF1FA] hover:bg-[#E0E7FF] active:bg-[#C7D2FE]/70 text-[#1E2B7A] font-bold text-xs sm:text-sm text-left transition-colors flex items-center gap-1.5 truncate';
                 const numLabel = player.number ? `#${player.number}` : '';
-                btn.innerHTML = `${numLabel ? `<span class="text-[11px] text-amber-700 shrink-0">${escapeHTML(numLabel)}</span>` : ''}<span class="truncate">${escapeHTML(player.name)}</span>`;
+                btn.innerHTML = `${numLabel ? `<span class="text-[11px] text-[#4B5565] ants-tabular shrink-0">${escapeHTML(numLabel)}</span>` : ''}<span class="truncate">${escapeHTML(player.name)}</span>`;
                 btn.addEventListener('click', async () => {
                     const target = pickerTargetPos;
                     closePositionPicker();

@@ -244,7 +244,7 @@ function initAppDOM() {
             const tabsContainer = tabMasterAdminBtn.parentElement;
             const tabLogsAdmin = document.createElement('button');
             tabLogsAdmin.id = 'tab-logs-admin';
-            tabLogsAdmin.className = 'px-4 py-2 font-bold text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors';
+            tabLogsAdmin.className = 'px-4 py-2 font-bold text-[#5C6678] hover:text-[#111827] border-b-2 border-transparent transition-colors';
             tabLogsAdmin.textContent = '操作ログ';
             tabsContainer?.appendChild(tabLogsAdmin);
 
@@ -253,11 +253,11 @@ function initAppDOM() {
             tabContentLogsAdmin.className = 'hidden';
             tabContentLogsAdmin.innerHTML = `
                 <div class="mb-4 flex space-x-2 mt-4">
-                    <button id="btn-load-logs" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded shadow font-bold">最新を読み込み</button>
+                    <button id="btn-load-logs" class="ants-btn-primary px-4 py-2 rounded-lg shadow-sm font-bold text-sm">最新を読み込み</button>
                 </div>
-                <div class="bg-white p-4 rounded-lg shadow-md overflow-x-auto">
+                <div class="bg-white p-4 rounded-xl border border-[#DCE3EE] shadow-sm overflow-x-auto">
                     <div id="log-list" class="min-w-[600px] text-sm flex flex-col">
-                        <p class="text-gray-500 py-4 text-center">「最新を読み込み」ボタンを押してください</p>
+                        <p class="text-[#5C6678] py-4 text-center">「最新を読み込み」ボタンを押してください</p>
                     </div>
                 </div>
             `;
@@ -281,11 +281,11 @@ function initAppDOM() {
                 if (!btn || !content) return;
 
                 if (t.btnId === activeTabId) {
-                    btn.className = 'px-4 py-2 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors';
+                    btn.className = 'px-4 py-2 font-bold text-[#1E2B7A] border-b-2 border-[#1E2B7A] transition-colors';
                     content.classList.remove('hidden');
                     if (activeTabId === 'tab-logs-admin') loadLogs();
                 } else {
-                    btn.className = 'px-4 py-2 font-bold text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition-colors';
+                    btn.className = 'px-4 py-2 font-bold text-[#5C6678] hover:text-[#111827] border-b-2 border-transparent transition-colors';
                     content.classList.add('hidden');
                 }
             });
@@ -3640,11 +3640,11 @@ function switchCSVTab(tabName) {
     tabs.forEach(t => {
         const btn = document.getElementById(`tab-csv-${t}`);
         if (t === tabName) {
-            btn.classList.add('text-blue-600', 'border-blue-600');
-            btn.classList.remove('text-gray-500', 'border-transparent');
+            btn.classList.add('text-[#1E2B7A]', 'border-[#1E2B7A]');
+            btn.classList.remove('text-[#5C6678]', 'border-transparent');
         } else {
-            btn.classList.remove('text-blue-600', 'border-blue-600');
-            btn.classList.add('text-gray-500', 'border-transparent');
+            btn.classList.remove('text-[#1E2B7A]', 'border-[#1E2B7A]');
+            btn.classList.add('text-[#5C6678]', 'border-transparent');
         }
     });
 

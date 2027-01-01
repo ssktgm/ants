@@ -447,43 +447,43 @@ export function renderSurveyList() {
         if (survey.enable_orders) features.push('🛒 注文集計');
 
         return `
-            <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm hover:shadow-md transition-all p-5 flex flex-col justify-between">
+            <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm hover:shadow-md transition-[box-shadow,border-color] p-5 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between gap-2 mb-3">
                         ${statusBadge}
-                        <span class="text-xs text-gray-400 font-mono">期限: ${survey.deadline || 'なし'}</span>
+                        <span class="text-xs text-[#5C6678] font-mono ants-tabular">期限: ${survey.deadline || 'なし'}</span>
                     </div>
-                    <h3 class="text-base font-bold text-gray-900 mb-2 leading-snug">
+                    <h3 class="text-base font-bold text-[#141A26] mb-2 leading-snug">
                         ${escapeHtml(survey.title)}
                     </h3>
-                    <p class="text-xs text-gray-600 line-clamp-2 mb-3 leading-relaxed">
+                    <p class="text-xs text-[#4B5565] line-clamp-2 mb-3 leading-relaxed">
                         ${escapeHtml(survey.description || '')}
                     </p>
                     <div class="flex flex-wrap gap-1.5 mb-4">
-                        ${features.map(f => `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">${f}</span>`).join('')}
+                        ${features.map(f => `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F4F6FA] text-[#4B5565] border border-[#DCE3EE]">${f}</span>`).join('')}
                     </div>
                     <!-- 回答統計サマリー -->
-                    <div class="bg-gray-50 rounded-xl p-3 border border-gray-100 flex items-center justify-around text-center mb-4">
+                    <div class="bg-[#F4F6FA] rounded-xl p-3 border border-[#DCE3EE] flex items-center justify-around text-center mb-4">
                         <div>
-                            <span class="block text-[11px] text-gray-400 font-bold">回答数</span>
-                            <span class="text-base font-extrabold text-teal-600">${respCount} <span class="text-xs font-normal">件</span></span>
+                            <span class="block text-[11px] text-[#5C6678] font-bold">回答数</span>
+                            <span class="text-base font-extrabold text-[#1E2B7A] ants-tabular">${respCount} <span class="text-xs font-normal">件</span></span>
                         </div>
                         ${survey.enable_orders ? `
-                        <div class="border-l border-gray-200 pl-4">
-                            <span class="block text-[11px] text-gray-400 font-bold">注文合計額</span>
-                            <span class="text-base font-extrabold text-purple-600">¥${totalAmount.toLocaleString()}</span>
+                        <div class="border-l border-[#DCE3EE] pl-4">
+                            <span class="block text-[11px] text-[#5C6678] font-bold">注文合計額</span>
+                            <span class="text-base font-extrabold text-[#1E2B7A] ants-tabular">¥${totalAmount.toLocaleString()}</span>
                         </div>
                         ` : ''}
                     </div>
                 </div>
 
                 <!-- アクションボタン群 -->
-                <div class="pt-3 border-t border-gray-100 flex items-center justify-between flex-wrap gap-2">
+                <div class="pt-3 border-t border-[#DCE3EE] flex items-center justify-between flex-wrap gap-2">
                     <div class="flex items-center gap-2">
-                        <button class="btn-survey-respond px-3 py-1.5 text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition shadow-xs flex items-center gap-1 cursor-pointer" data-id="${survey.id}">
+                        <button class="btn-survey-respond ants-btn-primary px-3 py-1.5 text-xs font-bold rounded-lg transition-colors shadow-sm flex items-center gap-1 cursor-pointer" data-id="${survey.id}">
                             <span>📝</span><span>回答する</span>
                         </button>
-                        <button class="btn-survey-share px-2.5 py-1.5 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition border border-gray-200 cursor-pointer" data-id="${survey.id}" title="回答用URLをコピー">
+                        <button class="btn-survey-share px-2.5 py-1.5 text-xs font-semibold bg-white hover:bg-[#F4F6FA] text-[#4B5565] rounded-lg transition-colors border border-[#DCE3EE] cursor-pointer" data-id="${survey.id}" title="回答用URLをコピー">
                             <span>🔗 共有URL</span>
                         </button>
                     </div>
@@ -873,20 +873,20 @@ function renderDatePickerCalendar() {
         let badgeHtml = '';
 
         if (isSelected) {
-            colorClasses = 'bg-teal-600 text-white font-bold shadow-xs';
+            colorClasses = 'bg-[#1E2B7A] text-white font-bold shadow-sm';
             if (holiday) {
-                badgeHtml = `<span class="text-[9px] block leading-tight truncate px-0.5 text-teal-100">${escapeHtml(holiday.name)}</span>`;
+                badgeHtml = `<span class="text-[9px] block leading-tight truncate px-0.5 text-[#C7D2FE]">${escapeHtml(holiday.name)}</span>`;
             }
         } else {
             if (holiday) {
-                colorClasses = 'text-red-600 bg-red-50/70 hover:bg-red-100 font-bold border-red-100';
-                badgeHtml = `<span class="text-[9px] block leading-tight truncate px-0.5 text-red-600 font-bold">${escapeHtml(holiday.name)}</span>`;
+                colorClasses = 'text-[#C41E24] bg-[#FDF2F2] hover:bg-red-100 font-bold border-red-100';
+                badgeHtml = `<span class="text-[9px] block leading-tight truncate px-0.5 text-[#C41E24] font-bold">${escapeHtml(holiday.name)}</span>`;
             } else if (dayOfWeek === 0) {
-                colorClasses = 'text-red-500 hover:bg-red-50 font-bold';
+                colorClasses = 'text-[#C41E24] hover:bg-[#FDF2F2] font-bold';
             } else if (dayOfWeek === 6) {
-                colorClasses = 'text-blue-600 hover:bg-blue-50 font-bold';
+                colorClasses = 'text-[#1E2B7A] hover:bg-[#EEF1FA] font-bold';
             } else {
-                colorClasses = 'text-gray-800 hover:bg-gray-100';
+                colorClasses = 'text-[#141A26] hover:bg-[#F4F6FA]';
             }
         }
 
@@ -1131,10 +1131,10 @@ function renderEditorQuestions() {
                         `).join('')}
                     </div>
                     <div class="flex items-center gap-2 mt-2">
-                        <button class="btn-add-opt text-xs font-bold text-teal-600 hover:text-teal-800 flex items-center gap-1 cursor-pointer" data-q-index="${qIdx}">
+                        <button class="btn-add-opt text-xs font-bold text-[#1E2B7A] hover:text-[#21349E] flex items-center gap-1 cursor-pointer" data-q-index="${qIdx}">
                             <span>＋ 選択肢を追加</span>
                         </button>
-                        <button class="btn-add-date-opt text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition shadow-2xs" data-q-index="${qIdx}">
+                        <button class="btn-add-date-opt text-xs font-bold text-[#1E2B7A] bg-[#EEF1FA] hover:bg-[#E0E7FF] border border-[#C7D2FE] px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer transition-colors shadow-sm" data-q-index="${qIdx}">
                             <span>📅 カレンダーから日程を追加</span>
                         </button>
                     </div>
@@ -1953,9 +1953,9 @@ function renderRespondingQuestionsSection(survey, savedAnswers = null) {
     container.innerHTML = survey.questions.map((q, idx) => {
         const savedVal = savedAnswers ? savedAnswers[q.id] : undefined;
         return `
-        <div id="respond-q-block-${q.id}" class="respond-q-block p-4 rounded-xl border border-gray-200 bg-white mb-4 transition-all" data-q-id="${q.id}">
+        <div id="respond-q-block-${q.id}" class="respond-q-block p-4 rounded-xl border border-[#DCE3EE] bg-white mb-4 transition-[border-color,box-shadow,background-color]" data-q-id="${q.id}">
             <div class="flex items-start gap-2 mb-2">
-                <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-xs font-bold shrink-0">Q${idx + 1}</span>
+                <span class="px-2 py-0.5 rounded bg-[#EEF1FA] text-[#1E2B7A] text-xs font-bold shrink-0 ants-tabular">Q${idx + 1}</span>
                 <div>
                     <h4 class="text-xs font-bold text-gray-900 leading-snug">
                         ${escapeHtml(q.title)}

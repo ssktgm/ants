@@ -1,4 +1,5 @@
 import { supabaseClient, showLoading, hideLoading, currentUserRole, logAction } from './main.js';
+import logoUrl from './logo.jpg';
 
 let isDashboardInitialized = false;
 let allGames = [];
@@ -134,10 +135,11 @@ function setupDashboardUI() {
         container.id = 'dashboard-view';
         container.className = 'hidden min-h-screen bg-[#F4F6FA] pb-8';
         const isDesktopInit = typeof window !== 'undefined' && window.innerWidth >= 640;
+        const resolvedLogoUrl = (typeof logoUrl === 'string' && logoUrl) || document.querySelector('img[alt*="Arinko Ants"]')?.getAttribute('src') || './logo.jpg';
         container.innerHTML = `
             <header class="ants-header px-3 sm:px-6 h-[52px] sm:h-[56px] flex justify-between items-center gap-2 sticky top-0 z-40 shadow-md">
                 <div class="flex items-center gap-2 min-w-0">
-                    <img src="./logo.jpg" alt="Arinko Ants" class="w-7 h-7 sm:w-8 sm:h-8 object-contain rounded-full border border-white/25 bg-white shrink-0">
+                    <img src="${resolvedLogoUrl}" alt="Arinko Ants" class="w-7 h-7 sm:w-8 sm:h-8 object-contain rounded-full border border-white/25 bg-white shrink-0">
                     <h2 class="text-base sm:text-xl font-bold truncate">成績ダッシュボード</h2>
                 </div>
                 <button id="btn-back-to-menu-dash" class="ants-header-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0">&lt; メニュー</button>

@@ -114,7 +114,7 @@ body {
 
 /* 今日の太枠 */
 .today-cell-border {
-  border: 3px solid #3b82f6 !important;
+  border: 2.5px solid var(--ants-navy) !important;
   position: relative;
   z-index: 20;
 }
@@ -131,7 +131,7 @@ body {
   height: auto;
   min-height: 46px;
   background: rgba(255, 255, 255, 0.96);
-  border: 2px solid #b45309; /* amber-700 */
+  border: 2px solid var(--ants-navy);
   border-radius: 8px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.14), 0 2px 4px -1px rgba(0, 0, 0, 0.08);
   display: flex;
@@ -153,9 +153,9 @@ body {
 
 @media (hover: hover) {
   .sim-pos-slot:hover {
-    background: #fffbeb; /* amber-50 */
+    background: var(--ants-navy-tint);
     transform: translate(-50%, -50%) scale(1.05);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.14), 0 4px 6px -2px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 10px 15px -3px rgba(30, 43, 122, 0.16), 0 4px 6px -2px rgba(30, 43, 122, 0.08);
   }
 }
 
@@ -164,7 +164,7 @@ body {
   position: relative;
   min-height: 52px;
   background: rgba(255, 255, 255, 0.96);
-  border: 2px solid #b45309; /* amber-700 */
+  border: 2px solid var(--ants-navy);
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
   display: flex;
@@ -186,8 +186,8 @@ body {
 
 @media (hover: hover) {
   .sim-extra-slot:hover {
-    background: #fffbeb;
-    box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.1);
+    background: var(--ants-navy-tint);
+    box-shadow: 0 6px 12px -2px rgba(30, 43, 122, 0.14);
   }
 }
 
@@ -200,7 +200,7 @@ body {
   min-width: 17px;
   padding: 0 5px;
   border-radius: 9999px;
-  background-color: #d97706; /* amber-600 */
+  background-color: var(--ants-navy);
   color: #ffffff;
   font-size: 9.5px;
   font-weight: 800;
@@ -217,15 +217,15 @@ body {
 
 /* ドラッグオーバー時のスタイル */
 .sim-pos-slot.drag-over {
-  background: #fef3c7; /* amber-100 */
-  border-color: #d97706; /* amber-600 */
+  background: var(--ants-teal-tint);
+  border-color: var(--ants-teal-trim);
   border-style: dashed;
   transform: translate(-50%, -50%) scale(1.1);
 }
 
 .sim-extra-slot.drag-over {
-  background: #fef3c7;
-  border-color: #d97706;
+  background: var(--ants-teal-tint);
+  border-color: var(--ants-teal-trim);
   border-style: dashed;
   transform: scale(1.03);
 }
@@ -233,8 +233,8 @@ body {
 .sim-pos-title {
   font-size: 10px;
   font-weight: 800;
-  color: #78350f; /* amber-900 */
-  border-bottom: 1px solid #f59e0b; /* amber-500 */
+  color: var(--ants-navy);
+  border-bottom: 1px solid #c7d2fe;
   width: 100%;
   padding-bottom: 2px;
   margin-bottom: 2px;
@@ -435,8 +435,8 @@ body {
 }
 
 .sub-rule-card.active {
-  border-color: #f59e0b; /* amber-500 */
-  background: #fffbeb; /* amber-50 */
+  border-color: var(--ants-navy);
+  background: var(--ants-navy-tint);
 }
 
 /* トグルスイッチ（チェックボックスのカスタムデザイン） */
@@ -461,7 +461,7 @@ body {
   right: 0;
   bottom: 0;
   background-color: #cbd5e1;
-  transition: .3s;
+  transition: background-color 200ms var(--ants-ease);
   border-radius: 34px;
 }
 
@@ -473,13 +473,13 @@ body {
   left: 3px;
   bottom: 3px;
   background-color: white;
-  transition: .3s;
+  transition: transform 200ms var(--ants-ease);
   border-radius: 50%;
   box-shadow: 0 1px 3px rgba(0,0,0,0.15);
 }
 
 input:checked + .sim-slider {
-  background-color: #f59e0b; /* amber-500 */
+  background-color: var(--ants-navy);
 }
 
 input:checked + .sim-slider:before {
@@ -500,11 +500,11 @@ input:disabled + .sim-slider {
   font-family: monospace;
   font-size: 13px;
   font-weight: 700;
-  color: #78350f; /* amber-900 */
+  color: var(--ants-navy);
   padding: 6px 12px;
   border-radius: 6px;
-  background: #fffbeb; /* amber-50 */
-  border-left: 4px solid #f59e0b; /* amber-500 */
+  background: var(--ants-navy-tint);
+  border-left: 4px solid var(--ants-navy);
   box-shadow: 0 1px 2px rgba(0,0,0,0.02);
 }
 

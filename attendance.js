@@ -147,10 +147,12 @@ function setupEventListeners() {
         if (!window.att_multiSelectMode) {
             window.att_selectedDates.clear();
         }
-        this.classList.toggle('bg-blue-600', window.att_multiSelectMode);
+        this.classList.toggle('bg-[#1E2B7A]', window.att_multiSelectMode);
         this.classList.toggle('text-white', window.att_multiSelectMode);
-        this.classList.toggle('bg-blue-50', !window.att_multiSelectMode);
-        this.classList.toggle('text-blue-600', !window.att_multiSelectMode);
+        this.classList.toggle('border-[#1E2B7A]', window.att_multiSelectMode);
+        this.classList.toggle('bg-[#EEF1FA]', !window.att_multiSelectMode);
+        this.classList.toggle('text-[#1E2B7A]', !window.att_multiSelectMode);
+        this.classList.toggle('border-[#C7D2FE]', !window.att_multiSelectMode);
         
         renderCalendar();
         window.att_updateMultiselectBar();
@@ -170,21 +172,23 @@ function setupEventListeners() {
 function switchTab(tab) {
     const btnCal = document.getElementById('tab-calendar');
     const btnList = document.getElementById('tab-list');
+    const activeClasses = ['bg-[#1E2B7A]', 'text-white'];
+    const inactiveClasses = ['bg-white', 'text-[#4B5565]', 'hover:bg-[#F4F6FA]'];
     
     if (tab === 'calendar') {
         document.getElementById('calendar-container').classList.remove('hidden');
         document.getElementById('list-container').classList.add('hidden');
-        btnCal.classList.replace('bg-white', 'bg-green-600');
-        btnCal.classList.replace('text-green-600', 'text-white');
-        btnList.classList.replace('bg-green-600', 'bg-white');
-        btnList.classList.replace('text-white', 'text-green-600');
+        btnCal.classList.remove(...inactiveClasses, 'bg-green-600', 'text-green-600');
+        btnCal.classList.add(...activeClasses);
+        btnList.classList.remove(...activeClasses, 'bg-green-600', 'text-green-600');
+        btnList.classList.add(...inactiveClasses);
     } else {
         document.getElementById('calendar-container').classList.add('hidden');
         document.getElementById('list-container').classList.remove('hidden');
-        btnList.classList.replace('bg-white', 'bg-green-600');
-        btnList.classList.replace('text-green-600', 'text-white');
-        btnCal.classList.replace('bg-green-600', 'bg-white');
-        btnCal.classList.replace('text-white', 'text-green-600');
+        btnList.classList.remove(...inactiveClasses, 'bg-green-600', 'text-green-600');
+        btnList.classList.add(...activeClasses);
+        btnCal.classList.remove(...activeClasses, 'bg-green-600', 'text-green-600');
+        btnCal.classList.add(...inactiveClasses);
     }
 }
 
@@ -306,8 +310,8 @@ function openFilterModal() {
         categories.forEach(c => {
             const checked = window.att_selectedCategories.has(c.name) ? 'checked' : '';
             html += `
-                <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer hover:bg-gray-50 p-1.5 rounded transition">
-                    <input type="checkbox" class="filter-cat-checkbox w-4 h-4 rounded text-green-600 focus:ring-green-500 border-gray-300" value="${c.name}" ${checked}>
+                <label class="flex items-center space-x-2 text-sm text-[#111827] cursor-pointer hover:bg-[#F4F6FA] p-1.5 rounded transition-colors">
+                    <input type="checkbox" class="filter-cat-checkbox w-4 h-4 rounded text-[#1E2B7A] focus:ring-[#21349E] border-[#DCE3EE]" value="${c.name}" ${checked}>
                     <span class="select-none">${c.name}</span>
                 </label>
             `;
@@ -318,15 +322,15 @@ function openFilterModal() {
     
     // グループセクション
     html += '<div class="mb-2">';
-    html += '<h4 class="text-xs font-bold text-gray-400 tracking-wider uppercase mb-2">対象グループ（複数選択）</h4>';
+    html += '<h4 class="text-xs font-bold text-[#5C6678] tracking-wider uppercase mb-2">対象グループ（複数選択）</h4>';
     html += '<div class="grid grid-cols-2 gap-2">';
     
     // 「全体（全員対象）」のチェックボックスを先頭に追加
     const allChecked = window.att_selectedGroups.has('all') ? 'checked' : '';
     html += `
-        <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer hover:bg-gray-50 p-1.5 rounded transition font-medium">
-            <input type="checkbox" class="filter-group-checkbox w-4 h-4 rounded text-green-600 focus:ring-green-500 border-gray-300" value="all" ${allChecked}>
-            <span class="select-none font-semibold text-gray-900">全体（全員対象）</span>
+        <label class="flex items-center space-x-2 text-sm text-[#111827] cursor-pointer hover:bg-[#F4F6FA] p-1.5 rounded transition-colors font-medium">
+            <input type="checkbox" class="filter-group-checkbox w-4 h-4 rounded text-[#1E2B7A] focus:ring-[#21349E] border-[#DCE3EE]" value="all" ${allChecked}>
+            <span class="select-none font-semibold text-[#111827]">全体（全員対象）</span>
         </label>
     `;
 
@@ -334,8 +338,8 @@ function openFilterModal() {
         groups.forEach(g => {
             const checked = window.att_selectedGroups.has(g.id) ? 'checked' : '';
             html += `
-                <label class="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer hover:bg-gray-50 p-1.5 rounded transition">
-                    <input type="checkbox" class="filter-group-checkbox w-4 h-4 rounded text-green-600 focus:ring-green-500 border-gray-300" value="${g.id}" ${checked}>
+                <label class="flex items-center space-x-2 text-sm text-[#111827] cursor-pointer hover:bg-[#F4F6FA] p-1.5 rounded transition-colors">
+                    <input type="checkbox" class="filter-group-checkbox w-4 h-4 rounded text-[#1E2B7A] focus:ring-[#21349E] border-[#DCE3EE]" value="${g.id}" ${checked}>
                     <span class="select-none">${g.name}</span>
                 </label>
             `;
@@ -403,8 +407,8 @@ function updateFilterUI() {
         }
         if (calClearBtn) calClearBtn.classList.remove('hidden');
         if (calFilterBtn) {
-            calFilterBtn.classList.remove('bg-[#e6e5dd]', 'hover:bg-[#dcdad2]', 'text-slate-800');
-            calFilterBtn.classList.add('bg-green-100', 'hover:bg-green-200', 'text-green-800', 'border-green-300');
+            calFilterBtn.classList.remove('bg-[#EDF1F7]', 'hover:bg-[#DCE3EE]', 'text-[#111827]', 'border-[#DCE3EE]', 'bg-[#e6e5dd]', 'hover:bg-[#dcdad2]', 'text-slate-800');
+            calFilterBtn.classList.add('bg-[#EEF1FA]', 'hover:bg-[#E0E7FF]', 'text-[#1E2B7A]', 'border-[#C7D2FE]');
         }
         
         // リスト側更新
@@ -414,24 +418,24 @@ function updateFilterUI() {
         }
         if (listClearBtn) listClearBtn.classList.remove('hidden');
         if (listFilterBtn) {
-            listFilterBtn.classList.remove('bg-gray-100', 'hover:bg-gray-200', 'text-gray-800');
-            listFilterBtn.classList.add('bg-green-100', 'hover:bg-green-200', 'text-green-800', 'border-green-300');
+            listFilterBtn.classList.remove('bg-[#EDF1F7]', 'hover:bg-[#DCE3EE]', 'text-[#111827]', 'border-[#DCE3EE]', 'bg-gray-100', 'hover:bg-gray-200', 'text-gray-800');
+            listFilterBtn.classList.add('bg-[#EEF1FA]', 'hover:bg-[#E0E7FF]', 'text-[#1E2B7A]', 'border-[#C7D2FE]');
         }
     } else {
         // カレンダー側更新
         if (calBadge) calBadge.classList.add('hidden');
         if (calClearBtn) calClearBtn.classList.add('hidden');
         if (calFilterBtn) {
-            calFilterBtn.classList.remove('bg-green-100', 'hover:bg-green-200', 'text-green-800', 'border-green-300');
-            calFilterBtn.classList.add('bg-[#e6e5dd]', 'hover:bg-[#dcdad2]', 'text-slate-800');
+            calFilterBtn.classList.remove('bg-[#EEF1FA]', 'hover:bg-[#E0E7FF]', 'text-[#1E2B7A]', 'border-[#C7D2FE]', 'bg-green-100', 'hover:bg-green-200', 'text-green-800', 'border-green-300');
+            calFilterBtn.classList.add('bg-[#EDF1F7]', 'hover:bg-[#DCE3EE]', 'text-[#111827]', 'border-[#DCE3EE]');
         }
         
         // リスト側更新
         if (listBadge) listBadge.classList.add('hidden');
         if (listClearBtn) listClearBtn.classList.add('hidden');
         if (listFilterBtn) {
-            listFilterBtn.classList.remove('bg-green-100', 'hover:bg-green-200', 'text-green-800', 'border-green-300');
-            listFilterBtn.classList.add('bg-gray-100', 'hover:bg-gray-200', 'text-gray-800');
+            listFilterBtn.classList.remove('bg-[#EEF1FA]', 'hover:bg-[#E0E7FF]', 'text-[#1E2B7A]', 'border-[#C7D2FE]', 'bg-green-100', 'hover:bg-green-200', 'text-green-800', 'border-green-300');
+            listFilterBtn.classList.add('bg-[#EDF1F7]', 'hover:bg-[#DCE3EE]', 'text-[#111827]', 'border-[#DCE3EE]');
         }
     }
 }
@@ -512,7 +516,7 @@ function renderCalendar() {
         }
         
         if (isSelected) {
-            cellClass = `border-2 border-blue-500 min-h-[100px] flex flex-col p-0 bg-blue-50/70 cursor-pointer z-10`;
+            cellClass = `border-2 border-[#1E2B7A] min-h-[100px] flex flex-col p-0 bg-[#EEF1FA]/80 cursor-pointer z-10`;
         }
         
         if (isToday && !window.att_multiSelectMode) {
@@ -537,15 +541,15 @@ function renderCalendar() {
         
         // 日付は右上に配置（土日祝の色分け）
         const dateHeader = document.createElement('div');
-        let dateColorClass = 'text-gray-700';
+        let dateColorClass = 'text-[#4B5565]';
         if (isCurrentMonth) {
             if (isHoliday || dayOfWeek === 0) {
-                dateColorClass = 'text-red-600 font-bold';
+                dateColorClass = 'text-[#C41E24] font-bold';
             } else if (dayOfWeek === 6) {
-                dateColorClass = 'text-blue-600 font-bold';
+                dateColorClass = 'text-[#1E2B7A] font-bold';
             }
         }
-        dateHeader.className = `text-right text-[11px] ${dateColorClass} mb-0 pr-1 pt-1 leading-none`;
+        dateHeader.className = `text-right text-[11px] ants-tabular ${dateColorClass} mb-0 pr-1 pt-1 leading-none`;
         dateHeader.textContent = cellDate;
         cell.appendChild(dateHeader);
         
@@ -704,13 +708,13 @@ function renderList() {
             headerText = formatEventHeaderDate(dateStr);
             if (dateStr === todayStr) {
                 const d = new Date(dateStr);
-                todayBadgeHtml = `<span class="ml-2 bg-green-600 text-white text-xs px-2.5 py-0.5 rounded-full font-bold shadow-sm">${d.getDate()}日(今日)</span>`;
+                todayBadgeHtml = `<span class="ml-2 bg-[#1E2B7A] text-white text-xs px-2.5 py-0.5 rounded-full font-bold shadow-sm ants-tabular">${d.getDate()}日(今日)</span>`;
             }
         }
 
         html += `
         <div class="space-y-2 mb-4">
-            <div class="flex items-center text-sm font-bold text-gray-700 border-b border-gray-200 pb-1 px-1">
+            <div class="flex items-center text-sm font-bold text-[#111827] border-b border-[#DCE3EE] pb-1 px-1">
                 <span>${headerText}</span>
                 ${todayBadgeHtml}
             </div>
@@ -739,8 +743,8 @@ function renderList() {
             }
             const createdAtStr = formatCreatedAt(e.created_at);
             const creatorHtml = e.created_by ? `
-                <div class="flex items-center text-gray-400 text-[10px] mt-1 space-x-1">
-                    <span class="w-4 h-4 rounded-full bg-green-50 flex items-center justify-center text-[10px] text-green-700 font-bold">👤</span>
+                <div class="flex items-center text-[#5C6678] text-[10px] mt-1 space-x-1">
+                    <span class="w-4 h-4 rounded-full bg-[#EEF1FA] flex items-center justify-center text-[10px] text-[#1E2B7A] font-bold">👤</span>
                     <span>${creatorName} ${createdAtStr}</span>
                 </div>
             ` : '';
@@ -749,12 +753,12 @@ function renderList() {
             let rightHeaderHtml = '';
             if (e.requires_attendance) {
                 const isPastDeadline = e.attendance_deadline ? new Date() > new Date(e.attendance_deadline) : false;
-                let deadlineBadgeClass = 'bg-gray-100 text-gray-600';
+                let deadlineBadgeClass = 'bg-[#EDF1F7] text-[#4B5565]';
                 let deadlineText = '';
                 
                 if (isPastDeadline) {
                     deadlineText = '回答期限切れ';
-                    deadlineBadgeClass = 'bg-gray-200 text-gray-500';
+                    deadlineBadgeClass = 'bg-[#EDF1F7] text-[#5C6678]';
                 } else if (e.attendance_deadline) {
                     const dl = new Date(e.attendance_deadline);
                     const dlMonth = dl.getMonth() + 1;
@@ -764,18 +768,18 @@ function renderList() {
                     deadlineText = `回答期限: ${dlMonth}/${dlDate} ${dlHours}:${dlMinutes}`;
                 }
 
-                const deadlineHtml = deadlineText ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${deadlineBadgeClass} font-semibold">${deadlineText}</span>` : '';
+                const deadlineHtml = deadlineText ? `<span class="text-[10px] px-1.5 py-0.5 rounded ${deadlineBadgeClass} font-semibold ants-tabular">${deadlineText}</span>` : '';
 
                 // 出欠アイコン (画像に近いスタイル)
                 let statusIconHtml = '';
                 if (statusStr === '出席') {
-                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-green-600 text-white rounded-full text-[10px] font-bold shadow-sm" title="出席">O</div>`;
+                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-[#0A7A66] text-white rounded-full text-[10px] font-bold shadow-sm" title="出席">O</div>`;
                 } else if (statusStr === '欠席') {
-                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-black text-white rounded text-[10px] font-bold shadow-sm" title="欠席">X</div>`;
+                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-[#4B5565] text-white rounded text-[10px] font-bold shadow-sm" title="欠席">X</div>`;
                 } else if (statusStr === '保留') {
-                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-yellow-600 text-white rounded-full text-[10px] font-bold shadow-sm" title="保留">-</div>`;
+                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-[#B45309] text-white rounded-full text-[10px] font-bold shadow-sm" title="保留">-</div>`;
                 } else {
-                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-red-600 text-white rounded-full text-[10px] font-bold shadow-sm animate-pulse" title="未回答">?</div>`;
+                    statusIconHtml = `<div class="flex items-center justify-center w-5 h-5 bg-[#C41E24] text-white rounded-full text-[10px] font-bold shadow-sm" title="未回答">?</div>`;
                 }
 
                 rightHeaderHtml = `
@@ -787,7 +791,7 @@ function renderList() {
             }
 
             html += `
-            <div class="p-2 px-3 border border-gray-200/60 rounded-lg hover:shadow-md transition bg-white flex flex-col justify-between cursor-pointer relative shadow-sm" onclick="window.att_openEventDetail('${e.id}')">
+            <div class="p-2.5 px-3 border border-[#DCE3EE] rounded-xl hover:shadow-md transition-[box-shadow,border-color] bg-white flex flex-col justify-between cursor-pointer relative shadow-sm" onclick="window.att_openEventDetail('${e.id}')">
                 
                 <!-- カード上部（タイトルと右上バッジ） -->
                 <div class="flex justify-between items-start mb-1 gap-2">
@@ -1500,36 +1504,36 @@ window.att_openEventDetail = window.openEventDetailModal = function(eventId, act
 
     // 表示切替トグルHTML
     const viewToggleHtml = `
-        <div class="flex items-center space-x-1 mb-4 p-1 bg-gray-100/80 rounded-lg w-fit shrink-0">
-            <button onclick="window.att_setStatusViewType('${ev.id}', 'group')" class="px-4 py-1.5 rounded-md text-xs font-bold transition shadow-sm ${isGroupView ? 'bg-green-600 text-white' : 'text-gray-600 hover:text-gray-900'}">📂 グループ別</button>
-            <button onclick="window.att_setStatusViewType('${ev.id}', 'attribute')" class="px-4 py-1.5 rounded-md text-xs font-bold transition shadow-sm ${!isGroupView ? 'bg-green-600 text-white' : 'text-gray-600 hover:text-gray-900'}">👥 属性別</button>
+        <div class="flex items-center space-x-1 mb-4 p-1 bg-[#EDF1F7] rounded-lg w-fit shrink-0">
+            <button onclick="window.att_setStatusViewType('${ev.id}', 'group')" class="px-4 py-1.5 rounded-md text-xs font-bold transition-colors shadow-sm ${isGroupView ? 'bg-[#1E2B7A] text-white' : 'text-[#4B5565] hover:text-[#111827]'}">📂 グループ別</button>
+            <button onclick="window.att_setStatusViewType('${ev.id}', 'attribute')" class="px-4 py-1.5 rounded-md text-xs font-bold transition-colors shadow-sm ${!isGroupView ? 'bg-[#1E2B7A] text-white' : 'text-[#4B5565] hover:text-[#111827]'}">👥 属性別</button>
         </div>
     `;
 
     const footnoteText = isGroupView ? '※出欠の入力があるグループのみ表示しています。' : '※出欠の入力がある属性のみ表示しています。';
     
     let tableRowsHtml = `
-        <tr class="bg-gray-50/50 font-bold border-b border-gray-200">
-            <td class="px-4 py-2.5 text-gray-800">全体</td>
-            <td class="px-4 py-2.5 text-center text-green-600 font-extrabold">${totalAttending}</td>
-            <td class="px-4 py-2.5 text-center text-red-500 font-extrabold">${totalAbsent}</td>
-            <td class="px-4 py-2.5 text-center text-gray-600">${totalPending}</td>
+        <tr class="bg-[#F4F6FA] font-bold border-b border-[#DCE3EE]">
+            <td class="px-4 py-2.5 text-[#111827]">全体</td>
+            <td class="px-4 py-2.5 text-center text-[#0A7A66] font-extrabold ants-tabular">${totalAttending}</td>
+            <td class="px-4 py-2.5 text-center text-[#C41E24] font-extrabold ants-tabular">${totalAbsent}</td>
+            <td class="px-4 py-2.5 text-center text-[#4B5565] ants-tabular">${totalPending}</td>
         </tr>
     `;
     
     if (rowsData.length === 0) {
         tableRowsHtml += `
             <tr>
-                <td colspan="4" class="px-4 py-6 text-center text-gray-400 text-xs">出欠の入力がある${isGroupView ? 'グループ' : '属性'}はありません。</td>
+                <td colspan="4" class="px-4 py-6 text-center text-[#5C6678] text-xs">出欠の入力がある${isGroupView ? 'グループ' : '属性'}はありません。</td>
             </tr>
         `;
     } else {
         tableRowsHtml += rowsData.map(r => `
-            <tr class="border-b border-gray-100 hover:bg-gray-50/30 transition">
-                <td class="px-4 py-2.5 text-gray-700 font-semibold text-xs">${r.name}</td>
-                <td class="px-4 py-2.5 text-center text-green-600 font-bold text-xs">${r.attending}</td>
-                <td class="px-4 py-2.5 text-center text-red-500 font-bold text-xs">${r.absent}</td>
-                <td class="px-4 py-2.5 text-center text-gray-500 text-xs">${r.pending}</td>
+            <tr class="border-b border-[#DCE3EE]/60 hover:bg-[#F4F6FA]/70 transition-colors">
+                <td class="px-4 py-2.5 text-[#111827] font-semibold text-xs">${r.name}</td>
+                <td class="px-4 py-2.5 text-center text-[#0A7A66] font-bold text-xs ants-tabular">${r.attending}</td>
+                <td class="px-4 py-2.5 text-center text-[#C41E24] font-bold text-xs ants-tabular">${r.absent}</td>
+                <td class="px-4 py-2.5 text-center text-[#5C6678] text-xs ants-tabular">${r.pending}</td>
             </tr>
         `).join('');
     }
@@ -1744,20 +1748,20 @@ window.att_openEventDetail = window.openEventDetailModal = function(eventId, act
                     <div class="flex items-center space-x-1">
                         ${pillsHtml}
                     </div>
-                    <button onclick="window.att_exportParticipantList('${ev.id}')" class="px-3 py-1.5 rounded bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow transition flex items-center gap-1 shrink-0">
+                    <button onclick="window.att_exportParticipantList('${ev.id}')" class="px-3 py-1.5 rounded-lg bg-[#0A7A66] hover:bg-[#086352] text-white font-bold text-xs shadow-sm transition-colors flex items-center gap-1 shrink-0">
                         📥 CSVエクスポート
                     </button>
                 </div>
             </div>
-            <div class="overflow-x-auto border border-gray-200 rounded-lg shadow-sm bg-white">
+            <div class="overflow-x-auto border border-[#DCE3EE] rounded-lg shadow-sm bg-white">
                 <table class="min-w-full text-xs">
                     <thead>
-                        <tr class="bg-gray-50 border-b border-gray-200 select-none">
-                            <th onclick="window.att_toggleSort('${ev.id}', 'name')" class="px-4 py-2 font-bold text-gray-600 text-left text-xs cursor-pointer hover:bg-gray-100 transition">名前 ${getArrow('name')}</th>
-                            <th onclick="window.att_toggleSort('${ev.id}', 'group')" class="px-4 py-2 font-bold text-gray-600 text-left text-xs cursor-pointer hover:bg-gray-100 transition">${isGroupView ? 'グループ' : '属性'} ${getArrow('group')}</th>
-                            <th onclick="window.att_toggleSort('${ev.id}', 'status')" class="px-4 py-2 font-bold text-gray-600 text-left text-xs cursor-pointer hover:bg-gray-100 transition">出欠 ${getArrow('status')}</th>
-                            <th onclick="window.att_toggleSort('${ev.id}', 'comment')" class="px-4 py-2 font-bold text-gray-600 text-left text-xs cursor-pointer hover:bg-gray-100 transition">出欠メモ ${getArrow('comment')}</th>
-                            <th onclick="window.att_toggleSort('${ev.id}', 'updated_at')" class="px-4 py-2 font-bold text-gray-600 text-left text-xs cursor-pointer hover:bg-gray-100 transition">更新日時 ${getArrow('updated_at')}</th>
+                        <tr class="bg-[#EDF1F7] border-b border-[#DCE3EE] select-none">
+                            <th onclick="window.att_toggleSort('${ev.id}', 'name')" class="px-4 py-2 font-bold text-[#4B5565] text-left text-xs cursor-pointer hover:bg-[#DCE3EE]/60 transition-colors">名前 ${getArrow('name')}</th>
+                            <th onclick="window.att_toggleSort('${ev.id}', 'group')" class="px-4 py-2 font-bold text-[#4B5565] text-left text-xs cursor-pointer hover:bg-[#DCE3EE]/60 transition-colors">${isGroupView ? 'グループ' : '属性'} ${getArrow('group')}</th>
+                            <th onclick="window.att_toggleSort('${ev.id}', 'status')" class="px-4 py-2 font-bold text-[#4B5565] text-left text-xs cursor-pointer hover:bg-[#DCE3EE]/60 transition-colors">出欠 ${getArrow('status')}</th>
+                            <th onclick="window.att_toggleSort('${ev.id}', 'comment')" class="px-4 py-2 font-bold text-[#4B5565] text-left text-xs cursor-pointer hover:bg-[#DCE3EE]/60 transition-colors">出欠メモ ${getArrow('comment')}</th>
+                            <th onclick="window.att_toggleSort('${ev.id}', 'updated_at')" class="px-4 py-2 font-bold text-[#4B5565] text-left text-xs cursor-pointer hover:bg-[#DCE3EE]/60 transition-colors">更新日時 ${getArrow('updated_at')}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1768,24 +1772,24 @@ window.att_openEventDetail = window.openEventDetailModal = function(eventId, act
         </div>
     `;
 
-    const basicTabClass = activeTab === 'basic' ? 'border-b-2 border-blue-500 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700';
-    const attTabClass = activeTab === 'attendance' ? 'border-b-2 border-blue-500 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700';
-    const statusTabClass = activeTab === 'status' ? 'border-b-2 border-blue-500 text-blue-600 font-bold' : 'text-gray-500 hover:text-gray-700';
+    const basicTabClass = activeTab === 'basic' ? 'border-b-2 border-[#1E2B7A] text-[#1E2B7A] font-bold' : 'text-[#5C6678] hover:text-[#111827]';
+    const attTabClass = activeTab === 'attendance' ? 'border-b-2 border-[#1E2B7A] text-[#1E2B7A] font-bold' : 'text-[#5C6678] hover:text-[#111827]';
+    const statusTabClass = activeTab === 'status' ? 'border-b-2 border-[#1E2B7A] text-[#1E2B7A] font-bold' : 'text-[#5C6678] hover:text-[#111827]';
 
     const modalHtml = `
     <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100]">
-        <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
-            <div class="flex justify-between items-center p-4 border-b shrink-0">
-                <h3 class="text-lg font-bold text-gray-800 truncate pr-2">${ev.title}</h3>
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col border border-[#DCE3EE]">
+            <div class="flex justify-between items-center p-4 border-b border-[#DCE3EE] shrink-0">
+                <h3 class="text-lg font-bold text-[#111827] truncate pr-2">${ev.title}</h3>
                 <div class="flex items-center shrink-0">
-                    <button onclick="window.att_editEvent('${ev.id}')" class="text-green-600 text-xs border border-green-600 px-2 py-1 rounded hover:bg-green-50 mr-2">編集</button>
-                    <button onclick="window.att_copyEvent('${ev.id}')" class="text-blue-500 text-xs border border-blue-500 px-2 py-1 rounded hover:bg-blue-50 mr-2">複製</button>
-                    <button onclick="window.att_deleteEvent('${ev.id}')" class="text-red-500 text-xs border border-red-500 px-2 py-1 rounded hover:bg-red-50 mr-2">削除</button>
-                    <button onclick="window.att_closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+                    <button onclick="window.att_editEvent('${ev.id}')" class="text-[#1E2B7A] text-xs font-bold border border-[#C7D2FE] bg-[#EEF1FA] px-2.5 py-1 rounded-lg hover:bg-[#E0E7FF] mr-2 transition-colors">編集</button>
+                    <button onclick="window.att_copyEvent('${ev.id}')" class="text-[#4B5565] text-xs font-bold border border-[#DCE3EE] bg-white px-2.5 py-1 rounded-lg hover:bg-[#EDF1F7] mr-2 transition-colors">複製</button>
+                    <button onclick="window.att_deleteEvent('${ev.id}')" class="text-[#C41E24] text-xs font-bold border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 rounded-lg hover:bg-[#FEE2E2] mr-2 transition-colors">削除</button>
+                    <button onclick="window.att_closeModal()" class="text-[#5C6678] hover:text-[#111827] text-2xl leading-none">&times;</button>
                 </div>
             </div>
 
-            <div class="flex border-b shrink-0">
+            <div class="flex border-b border-[#DCE3EE] shrink-0">
                 <button onclick="window.att_openEventDetail('${ev.id}', 'basic')" class="flex-1 py-2 text-sm font-medium ${basicTabClass}">基本情報</button>
                 ${ev.requires_attendance ? `
                     <button onclick="window.att_openEventDetail('${ev.id}', 'attendance')" class="flex-1 py-2 text-sm font-medium ${attTabClass}">出欠登録</button>
@@ -1795,19 +1799,19 @@ window.att_openEventDetail = window.openEventDetailModal = function(eventId, act
 
             <div class="p-4 overflow-y-auto">
                 ${activeTab === 'basic' ? `
-                    <div class="text-sm text-gray-600 mb-4 space-y-1">
+                    <div class="text-sm text-[#4B5565] mb-4 space-y-1">
                         <p><strong>日時:</strong> ${dt}</p>
                         <p><strong>場所:</strong> ${formatLocationHtml(ev.location)}</p>
-                        <p class="flex items-center gap-1 mt-1"><strong>カテゴリ:</strong> <span class="px-2 py-0.5 rounded text-xs text-gray-800 shadow-sm" style="background-color: ${categoryColor}">${ev.category || '未設定'}</span></p>
+                        <p class="flex items-center gap-1 mt-1"><strong>カテゴリ:</strong> <span class="px-2 py-0.5 rounded text-xs text-[#111827] shadow-sm" style="background-color: ${categoryColor}">${ev.category || '未設定'}</span></p>
                         <p class="flex items-center gap-1 mt-1"><strong>対象:</strong> ${generateGroupTagsHtml(groupInfo)}</p>
-                        <p class="mt-2 whitespace-pre-wrap border p-2 bg-gray-50 rounded min-h-[60px] text-gray-800">${ev.description || '説明なし'}</p>
+                        <p class="mt-2 whitespace-pre-wrap border border-[#DCE3EE] p-2 bg-[#F4F6FA] rounded-lg min-h-[60px] text-[#111827]">${ev.description || '説明なし'}</p>
                     </div>
                 ` : activeTab === 'attendance' ? `
                     <div class="space-y-4">
-                        <div class="text-sm border-b pb-2 mb-2">
-                            現在のステータス: <span class="font-bold ${statusStr==='出席'?'text-green-600':statusStr==='欠席'?'text-red-500':'text-gray-800'}">${statusStr}</span>
-                            <br><span class="text-xs text-gray-500">回答期限: ${deadlineStr}</span>
-                            ${isPastDeadline ? `<span class="ml-2 text-red-500 font-bold text-xs bg-red-100 px-2 py-0.5 rounded shadow-sm">期限切れ</span>` : ''}
+                        <div class="text-sm border-b border-[#DCE3EE] pb-2 mb-2">
+                            現在のステータス: <span class="font-bold ${statusStr==='出席'?'text-[#0A7A66]':statusStr==='欠席'?'text-[#C41E24]':'text-[#111827]'}">${statusStr}</span>
+                            <br><span class="text-xs text-[#5C6678]">回答期限: ${deadlineStr}</span>
+                            ${isPastDeadline ? `<span class="ml-2 text-[#C41E24] font-bold text-xs bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 rounded shadow-sm">期限切れ</span>` : ''}
                         </div>
                         ${(() => {
                             const { formsHtml, hasAnyForm } = generateAttendanceFormsHtml(ev, groupInfo, isPastDeadline);

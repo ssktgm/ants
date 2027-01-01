@@ -11,7 +11,7 @@ const DOUBLE_TAP_MS = 500;
 const MAX_LOGS = 50;
 
 const GROUP_COLORS = [
-    { badge: 'bg-rose-600 text-white', border: 'border-rose-300', bar: 'bg-rose-500', soft: 'bg-rose-50 text-rose-800' },
+    { badge: 'bg-[#1E2B7A] text-white', border: 'border-[#C7D2FE]', bar: 'bg-[#1E2B7A]', soft: 'bg-[#EEF1FA] text-[#1E2B7A]' },
     { badge: 'bg-blue-600 text-white', border: 'border-blue-300', bar: 'bg-blue-500', soft: 'bg-blue-50 text-blue-800' },
     { badge: 'bg-emerald-600 text-white', border: 'border-emerald-300', bar: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-800' },
     { badge: 'bg-amber-500 text-white', border: 'border-amber-300', bar: 'bg-amber-500', soft: 'bg-amber-50 text-amber-800' },
@@ -336,15 +336,15 @@ function updateWakeLockUI() {
     if (!badge) return;
     const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
     if (!supported) {
-        badge.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-900/70 text-rose-200 border border-rose-700';
+        badge.className = 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-[#C7D2FE] border border-white/20';
         badge.textContent = '自動消灯注意';
         return;
     }
     if (wakeLockSentinel) {
-        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/50';
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#00A58B]/25 text-[#A7F3D0] border border-[#00A58B]/50';
         badge.textContent = '☀️ 常時点灯中';
     } else {
-        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-900/70 text-rose-200 border border-rose-700';
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-[#C7D2FE] border border-white/20';
         badge.textContent = '常時点灯OFF';
     }
 }
@@ -728,8 +728,8 @@ function updateLiveDisplays(now) {
             if (barEl) {
                 barEl.style.width = `${pct.toFixed(1)}%`;
                 barEl.className = isUrgent
-                    ? 'h-full transition-all duration-100 bg-red-500 rounded-full'
-                    : `h-full transition-all duration-100 ${GROUP_COLORS[group.colorIdx].bar} rounded-full`;
+                    ? 'h-full transition-[width,background-color] duration-100 bg-[#C41E24] rounded-full'
+                    : `h-full transition-[width,background-color] duration-100 ${GROUP_COLORS[group.colorIdx].bar} rounded-full`;
             }
 
             if (isUrgent && remainingSecCeil <= 3) {
@@ -805,10 +805,10 @@ function updateNextBanner(now) {
     }
 
     const runningCount = groups.filter((g) => g.status === 'running').length;
-    banner.className = 'rounded-2xl p-3 sm:p-3.5 shadow-xs border border-gray-200 bg-white text-gray-700 flex items-center justify-between gap-2 flex-wrap';
+    banner.className = 'rounded-2xl p-3 sm:p-3.5 shadow-sm border border-[#DCE3EE] bg-white text-[#4B5565] flex items-center justify-between gap-2 flex-wrap';
     banner.innerHTML = runningCount > 0
-        ? `<div class="flex items-center gap-2 text-sm font-bold text-blue-700"><span>🏃</span><span>${runningCount}組が走行中です。ゴールした組の「到着」をタップしてください。</span></div>`
-        : `<div class="flex items-center gap-2 text-sm font-semibold text-gray-500"><span>🏁</span><span>「全組スタート」または各組のボタンから開始してください（到着タップから休憩スタートも可）。</span></div>`;
+        ? `<div class="flex items-center gap-2 text-sm font-bold text-[#1E2B7A]"><span>🏃</span><span>${runningCount}組が走行中です。ゴールした組の「到着」をタップしてください。</span></div>`
+        : `<div class="flex items-center gap-2 text-sm font-semibold text-[#5C6678]"><span>🏁</span><span>「全組スタート」または各組のボタンから開始してください（到着タップから休憩スタートも可）。</span></div>`;
 }
 
 // ==========================================
@@ -821,9 +821,9 @@ function syncSettingsUI() {
     document.querySelectorAll('.training-group-preset').forEach((btn) => {
         const c = Number(btn.dataset.count);
         if (c === settings.groupCount) {
-            btn.className = 'training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-xs transition cursor-pointer';
+            btn.className = 'training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1E2B7A] text-white shadow-sm transition-colors cursor-pointer';
         } else {
-            btn.className = 'training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition cursor-pointer';
+            btn.className = 'training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] hover:bg-[#DCE3EE] text-[#4B5565] transition-colors cursor-pointer';
         }
     });
 
@@ -833,9 +833,9 @@ function syncSettingsUI() {
     document.querySelectorAll('.training-rest-preset').forEach((btn) => {
         const s = Number(btn.dataset.sec);
         if (s === settings.restSeconds) {
-            btn.className = 'training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-xs transition cursor-pointer';
+            btn.className = 'training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1E2B7A] text-white shadow-sm transition-colors cursor-pointer';
         } else {
-            btn.className = 'training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-700 transition cursor-pointer';
+            btn.className = 'training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] hover:bg-[#DCE3EE] text-[#4B5565] transition-colors cursor-pointer';
         }
     });
 
@@ -872,31 +872,31 @@ function renderGroupGrid() {
                 <div data-group-id="${group.id}" data-role="card" class="rounded-2xl bg-white border-2 ${color.border} shadow-md p-4 flex flex-col gap-3 transition-colors">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
-                            <button type="button" data-action="rename" data-group-id="${group.id}" title="組名を変更" class="px-3 py-1 rounded-xl text-base font-black ${color.badge} shadow-xs cursor-pointer hover:opacity-90 truncate">
+                            <button type="button" data-action="rename" data-group-id="${group.id}" title="組名を変更" class="px-3 py-1 rounded-xl text-base font-black ${color.badge} shadow-sm cursor-pointer hover:opacity-90 truncate">
                                 ${safeLabel} ✎
                             </button>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 shrink-0">休憩中</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] shrink-0">休憩中</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-xs font-extrabold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-lg">${group.reps}本目済</span>
-                            <button type="button" data-action="reset" data-group-id="${group.id}" title="リセット" class="text-xs text-gray-400 hover:text-red-600 px-1.5 py-0.5 rounded cursor-pointer">↺</button>
+                            <span class="text-xs font-extrabold text-[#4B5565] bg-[#EDF1F7] px-2 py-0.5 rounded-lg ants-tabular">${group.reps}本目済</span>
+                            <button type="button" data-action="reset" data-group-id="${group.id}" title="リセット" class="text-xs text-[#5C6678] hover:text-[#C41E24] px-1.5 py-0.5 rounded cursor-pointer">↺</button>
                         </div>
                     </div>
 
                     <div class="text-center py-1">
-                        <div class="text-[11px] font-bold text-gray-500 mb-0.5">スタートまで</div>
-                        <div data-role="countdown" class="font-mono font-black text-5xl sm:text-6xl tracking-tight text-gray-900 tabular-nums">${formatMsShort(remainingMs)}</div>
-                        <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden mt-2.5">
-                            <div data-role="progress" class="h-full transition-all duration-100 ${color.bar} rounded-full" style="width: ${pct.toFixed(1)}%"></div>
+                        <div class="text-[11px] font-bold text-[#5C6678] mb-0.5">スタートまで</div>
+                        <div data-role="countdown" class="font-mono font-black text-5xl sm:text-6xl tracking-tight text-[#111827] ants-tabular">${formatMsShort(remainingMs)}</div>
+                        <div class="w-full h-2.5 bg-[#EDF1F7] rounded-full overflow-hidden mt-2.5">
+                            <div data-role="progress" class="h-full transition-[width,background-color] duration-100 ${color.bar} rounded-full" style="width: ${pct.toFixed(1)}%"></div>
                         </div>
-                        ${lapText ? `<div class="text-[11px] font-semibold text-gray-500 mt-1.5">${escapeHtml(lapText)}</div>` : ''}
+                        ${lapText ? `<div class="text-[11px] font-semibold text-[#5C6678] mt-1.5 ants-tabular">${escapeHtml(lapText)}</div>` : ''}
                     </div>
 
                     <div class="grid grid-cols-4 gap-1.5 pt-1">
-                        <button type="button" data-action="adjust-minus" data-group-id="${group.id}" class="py-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold text-xs transition cursor-pointer">-5秒</button>
-                        <button type="button" data-action="adjust-plus" data-group-id="${group.id}" class="py-2 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold text-xs transition cursor-pointer">+5秒</button>
-                        <button type="button" data-action="undo" data-group-id="${group.id}" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 font-bold text-xs transition cursor-pointer">戻す</button>
-                        <button type="button" data-action="skip" data-group-id="${group.id}" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs transition cursor-pointer shadow-xs">即GO</button>
+                        <button type="button" data-action="adjust-minus" data-group-id="${group.id}" class="py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3EE] active:scale-95 text-[#111827] font-bold text-xs transition-colors cursor-pointer">-5秒</button>
+                        <button type="button" data-action="adjust-plus" data-group-id="${group.id}" class="py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3EE] active:scale-95 text-[#111827] font-bold text-xs transition-colors cursor-pointer">+5秒</button>
+                        <button type="button" data-action="undo" data-group-id="${group.id}" class="py-2 rounded-xl bg-[#FFFBEB] hover:bg-[#FEF3C7] active:scale-95 text-[#B45309] border border-[#FDE68A] font-bold text-xs transition-colors cursor-pointer">戻す</button>
+                        <button type="button" data-action="skip" data-group-id="${group.id}" class="py-2 rounded-xl bg-[#0A7A66] hover:bg-[#086352] active:scale-95 text-white font-bold text-xs transition-colors cursor-pointer shadow-sm">即GO</button>
                     </div>
                 </div>
             `;
@@ -906,27 +906,27 @@ function renderGroupGrid() {
             const elapsedMs = group.runStartAt ? Math.max(0, now - group.runStartAt) : 0;
             const flashClass = group.justStartedUntil > now ? 'training-go-flash' : '';
             return `
-                <div data-group-id="${group.id}" data-role="card" class="rounded-2xl bg-white border-2 border-blue-300 shadow-sm p-4 flex flex-col gap-3 transition-colors ${flashClass}">
+                <div data-group-id="${group.id}" data-role="card" class="rounded-2xl bg-white border-2 border-[#1E2B7A]/40 shadow-sm p-4 flex flex-col gap-3 transition-colors ${flashClass}">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
-                            <button type="button" data-action="rename" data-group-id="${group.id}" title="組名を変更" class="px-3 py-1 rounded-xl text-base font-black ${color.badge} shadow-xs cursor-pointer hover:opacity-90 truncate">
+                            <button type="button" data-action="rename" data-group-id="${group.id}" title="組名を変更" class="px-3 py-1 rounded-xl text-base font-black ${color.badge} shadow-sm cursor-pointer hover:opacity-90 truncate">
                                 ${safeLabel} ✎
                             </button>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 shrink-0">走行中</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#EEF1FA] text-[#1E2B7A] shrink-0">走行中</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-xs font-extrabold text-gray-600 bg-gray-100 px-2 py-0.5 rounded-lg">${group.reps + 1}本目</span>
-                            <button type="button" data-action="reset" data-group-id="${group.id}" title="リセット" class="text-xs text-gray-400 hover:text-red-600 px-1.5 py-0.5 rounded cursor-pointer">↺</button>
+                            <span class="text-xs font-extrabold text-[#4B5565] bg-[#EDF1F7] px-2 py-0.5 rounded-lg ants-tabular">${group.reps + 1}本目</span>
+                            <button type="button" data-action="reset" data-group-id="${group.id}" title="リセット" class="text-xs text-[#5C6678] hover:text-[#C41E24] px-1.5 py-0.5 rounded cursor-pointer">↺</button>
                         </div>
                     </div>
 
                     <div class="text-center py-1">
-                        <div class="text-[11px] font-bold text-blue-600 mb-0.5">走行経過</div>
-                        <div data-role="elapsed" class="font-mono font-bold text-3xl text-gray-800 tabular-nums">${formatMsShort(elapsedMs)}</div>
-                        ${lapText ? `<div class="text-[11px] font-semibold text-gray-500 mt-1">${escapeHtml(lapText)}</div>` : '<div class="text-[11px] text-gray-400 mt-1">ゴールしたら下をタップ</div>'}
+                        <div class="text-[11px] font-bold text-[#1E2B7A] mb-0.5">走行経過</div>
+                        <div data-role="elapsed" class="font-mono font-bold text-3xl text-[#111827] ants-tabular">${formatMsShort(elapsedMs)}</div>
+                        ${lapText ? `<div class="text-[11px] font-semibold text-[#5C6678] mt-1 ants-tabular">${escapeHtml(lapText)}</div>` : '<div class="text-[11px] text-[#5C6678] mt-1">ゴールしたら下をタップ</div>'}
                     </div>
 
-                    <button type="button" data-action="arrive" data-group-id="${group.id}" class="w-full py-4 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-black text-lg shadow-md transition cursor-pointer">
+                    <button type="button" data-action="arrive" data-group-id="${group.id}" class="w-full py-4 px-4 rounded-2xl bg-[#C41E24] hover:bg-[#A1181D] active:scale-[0.98] text-white font-black text-lg shadow-md transition-colors cursor-pointer">
                         🏁 到着（${settings.restSeconds}秒休憩）
                     </button>
                 </div>
@@ -935,29 +935,29 @@ function renderGroupGrid() {
 
         // idle
         return `
-            <div data-group-id="${group.id}" data-role="card" class="rounded-2xl bg-white border border-gray-200 shadow-sm p-4 flex flex-col gap-3">
+            <div data-group-id="${group.id}" data-role="card" class="rounded-2xl bg-white border border-[#DCE3EE] shadow-sm p-4 flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
-                        <button type="button" data-action="rename" data-group-id="${group.id}" title="組名を変更" class="px-3 py-1 rounded-xl text-base font-black ${color.badge} shadow-xs cursor-pointer hover:opacity-90 truncate">
+                        <button type="button" data-action="rename" data-group-id="${group.id}" title="組名を変更" class="px-3 py-1 rounded-xl text-base font-black ${color.badge} shadow-sm cursor-pointer hover:opacity-90 truncate">
                             ${safeLabel} ✎
                         </button>
-                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-600 shrink-0">待機中</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#EDF1F7] text-[#4B5565] shrink-0">待機中</span>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <span class="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-lg">${group.reps}本済</span>
-                        <button type="button" data-action="reset" data-group-id="${group.id}" title="リセット" class="text-xs text-gray-400 hover:text-red-600 px-1.5 py-0.5 rounded cursor-pointer">↺</button>
+                        <span class="text-xs font-bold text-[#5C6678] bg-[#EDF1F7] px-2 py-0.5 rounded-lg ants-tabular">${group.reps}本済</span>
+                        <button type="button" data-action="reset" data-group-id="${group.id}" title="リセット" class="text-xs text-[#5C6678] hover:text-[#C41E24] px-1.5 py-0.5 rounded cursor-pointer">↺</button>
                     </div>
                 </div>
 
-                <div class="text-center py-2 text-xs text-gray-500 font-semibold">
+                <div class="text-center py-2 text-xs text-[#5C6678] font-semibold">
                     スタートするか、到着から直接休憩を開始できます
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" data-action="start" data-group-id="${group.id}" class="py-3.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-black text-sm shadow-sm transition cursor-pointer">
+                    <button type="button" data-action="start" data-group-id="${group.id}" class="ants-btn-primary py-3.5 px-3 rounded-xl font-black text-sm shadow-sm cursor-pointer">
                         ▶ スタート
                     </button>
-                    <button type="button" data-action="arrive" data-group-id="${group.id}" class="py-3.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-black text-sm shadow-sm transition cursor-pointer">
+                    <button type="button" data-action="arrive" data-group-id="${group.id}" class="py-3.5 px-3 rounded-xl bg-[#C41E24] hover:bg-[#A1181D] active:scale-[0.98] text-white font-black text-sm shadow-sm transition-colors cursor-pointer">
                         🏁 到着(${settings.restSeconds}s)
                     </button>
                 </div>
