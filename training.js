@@ -1148,3 +1148,5 @@ export function cleanupTrainingView() {
     stopTickLoop();
     releaseWakeLock();
 }
+
+export { unlockAudio, getWhistleNoiseBuffer, vibrate, acquireWakeLock, releaseWakeLock };

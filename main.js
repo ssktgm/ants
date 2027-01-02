@@ -3,7 +3,7 @@ import { initDashboardApp } from './dashboard.js';
 import { initPositionSimulator } from './position_simulator.js';
 import { initInfoApp } from './info.js';
 import { openSurveyResponsePage } from './survey.js';
-import { initTrainingApp, cleanupTrainingView } from './training.js';
+import { initUtilityApp, cleanupUtilityView } from './utility.js';
 
 // ==========================================
 // ★Vercel環境変数からSupabase情報を読み込む (フォールバック付き)
@@ -336,12 +336,12 @@ function initAppDOM() {
         });
         document.getElementById('btn-app-training')?.addEventListener('click', () => {
             switchAuthScreen('training-view');
-            initTrainingApp();
+            initUtilityApp({ supabaseClient, currentUser, currentUserRole });
         });
         document.getElementById('btn-back-to-menu-training')?.addEventListener('click', () => switchAuthScreen('app-menu-view'));
         document.getElementById('btn-logout-training')?.addEventListener('click', handleLogout);
 
-        // ポジション & Info & トレーニング ナビゲーションイベント
+        // ポジション & Info & ユーティリティ ナビゲーションイベント
         document.getElementById('nav-info')?.addEventListener('click', async () => {
             await withLoading(async () => {
                 await initInfoApp({ supabaseClient, currentUser, currentUserRole });
@@ -350,7 +350,7 @@ function initAppDOM() {
         });
         document.getElementById('nav-training')?.addEventListener('click', () => {
             switchAuthScreen('training-view');
-            initTrainingApp();
+            initUtilityApp({ supabaseClient, currentUser, currentUserRole });
         });
         document.getElementById('nav-simulator')?.addEventListener('click', () => {
             switchAuthScreen('position-simulator-view');
@@ -402,7 +402,7 @@ export function switchAuthScreen(screenId, subView = null) {
         if (el) el.classList.add('hidden');
     });
     if (screenId !== 'training-view') {
-        cleanupTrainingView();
+        cleanupUtilityView();
     }
     const targetEl = document.getElementById(screenId);
     if (targetEl) targetEl.classList.remove('hidden');
@@ -486,7 +486,7 @@ window.addEventListener('popstate', async (e) => {
             switchAuthScreen(e.state.screenId, e.state.subView);
             
             if (e.state.screenId === 'training-view') {
-                initTrainingApp();
+                initUtilityApp({ supabaseClient, currentUser, currentUserRole });
             }
 
             // app-view の内部タブ復元
@@ -792,7 +792,7 @@ if (supabaseClient) {
                                     });
                                 } else if (sId === 'training-view') {
                                     switchAuthScreen('training-view');
-                                    initTrainingApp();
+                                    initUtilityApp({ supabaseClient, currentUser, currentUserRole });
                                 }
                                 restored = true;
                                 break;

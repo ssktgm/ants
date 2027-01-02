@@ -199,11 +199,11 @@
                     <button id="btn-app-training" class="ants-menu-card">
                         <div class="flex items-center gap-3 min-w-0">
                             <span class="ants-menu-card-icon" aria-hidden="true">
-                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6M12 2v3"/></svg>
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                             </span>
                             <div class="min-w-0">
-                                <div class="text-sm sm:text-base font-bold text-[#111827] truncate">トレーニング</div>
-                                <div class="text-xs text-[#5C6678] truncate">サーキット休憩タイマー</div>
+                                <div class="text-sm sm:text-base font-bold text-[#111827] truncate">ユーティリティ</div>
+                                <div class="text-xs text-[#5C6678] truncate">タイマー・ホイッスル・BSO・記録会</div>
                             </div>
                         </div>
                         <span class="text-[#5C6678] text-lg leading-none shrink-0" aria-hidden="true">›</span>
@@ -235,7 +235,7 @@
                 <button id="nav-master" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm whitespace-nowrap shrink-0 transition-colors">配車マスタ</button>
                 <button id="nav-simulator" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap shrink-0 transition-colors hidden">ポジション</button>
                 <button id="nav-info" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap shrink-0 transition-colors">Info</button>
-                <button id="nav-training" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap shrink-0 transition-colors">トレーニング</button>
+                <button id="nav-training" class="text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap shrink-0 transition-colors">ユーティリティ</button>
                 <button id="nav-users" class="hidden text-white/75 hover:text-white px-2 py-1 text-xs md:text-sm font-bold whitespace-nowrap shrink-0 transition-colors">メンバー・マスタ管理</button>
                 <button id="btn-change-password" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0">アカウント設定</button>
                 <button id="btn-logout" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0">ログアウト</button>
@@ -1967,135 +1967,450 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- トレーニング（サーキット休憩管理タイマー） -->
+    <!-- ユーティリティ（サーキットタイマー・ホイッスル・BSO・記録会） -->
     <!-- ========================================== -->
     <div id="training-view" class="hidden min-h-screen bg-[#F4F6FA] flex flex-col">
-        <!-- 上部ヘッダー -->
-        <header class="ants-header p-3 sm:p-4 flex justify-between items-center sticky top-0 z-50 shadow-md">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-white/25 bg-white shrink-0">
-                <div class="min-w-0">
-                    <h1 class="text-base md:text-xl font-bold leading-tight truncate">トレーニング</h1>
-                    <p class="text-[11px] md:text-xs text-[#C7D2FE] truncate">サーキット休憩管理タイマー</p>
+        <!-- 上部固定ヘッダー＋4アプリ切替タブ -->
+        <div class="sticky top-0 z-50 shadow-md">
+            <header class="ants-header p-3 sm:p-4 flex justify-between items-center">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="./logo.jpg" alt="Arinko Ants" class="w-8 h-8 md:w-10 md:h-10 object-contain rounded-full border border-white/25 bg-white shrink-0">
+                    <div class="min-w-0">
+                        <h1 class="text-base md:text-xl font-bold leading-tight truncate">ユーティリティ</h1>
+                        <p id="utility-header-subtitle" class="text-[11px] md:text-xs text-[#C7D2FE] truncate">サーキット休憩管理タイマー</p>
+                    </div>
                 </div>
-            </div>
-            <div class="flex items-center space-x-2 shrink-0">
-                <span id="training-wakelock-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-white border border-white/20">常時点灯OFF</span>
-                <button id="btn-back-to-menu-training" class="ants-header-btn text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-sm cursor-pointer whitespace-nowrap">&lt; メニュー</button>
-                <button id="btn-logout-training" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap">ログアウト</button>
-            </div>
-        </header>
+                <div class="flex items-center space-x-2 shrink-0">
+                    <span id="training-wakelock-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-white border border-white/20">常時点灯OFF</span>
+                    <button id="btn-back-to-menu-training" class="ants-header-btn text-xs font-bold px-2.5 py-1.5 rounded-lg shadow-sm cursor-pointer whitespace-nowrap">&lt; メニュー</button>
+                    <button id="btn-logout-training" class="ants-header-btn-ghost text-xs font-medium px-2.5 py-1.5 rounded-lg cursor-pointer whitespace-nowrap">ログアウト</button>
+                </div>
+            </header>
 
-        <main class="container mx-auto py-4 px-3 sm:px-4 max-w-5xl flex-grow flex flex-col gap-4">
-            <!-- 次のスタート予告・直前スタート表示エリア -->
-            <div id="training-next-banner" class="rounded-2xl p-3 sm:p-3.5 shadow-sm border border-[#DCE3EE] bg-white text-[#4B5565]"></div>
+            <!-- ユーティリティ 4アプリ切替タブ -->
+            <nav id="utility-tab-bar" aria-label="ユーティリティアプリ切替" class="bg-white border-b border-[#DCE3EE]">
+                <div class="container mx-auto max-w-5xl px-3 sm:px-4 py-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <button id="tab-utility-circuit" type="button" role="tab" aria-selected="true" class="py-2 px-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap bg-[#1E2B7A] text-white border-[#1E2B7A] shadow-sm">
+                        サーキットタイマー
+                    </button>
+                    <button id="tab-utility-whistle" type="button" role="tab" aria-selected="false" class="py-2 px-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap bg-white text-[#4B5565] border-[#DCE3EE] hover:bg-[#EEF1FA] hover:text-[#1E2B7A]">
+                        ホイッスル
+                    </button>
+                    <button id="tab-utility-bso" type="button" role="tab" aria-selected="false" class="py-2 px-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap bg-white text-[#4B5565] border-[#DCE3EE] hover:bg-[#EEF1FA] hover:text-[#1E2B7A]">
+                        BSOカウンター
+                    </button>
+                    <button id="tab-utility-records" type="button" role="tab" aria-selected="false" class="py-2 px-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap bg-white text-[#4B5565] border-[#DCE3EE] hover:bg-[#EEF1FA] hover:text-[#1E2B7A]">
+                        記録会
+                    </button>
+                </div>
+            </nav>
+        </div>
 
-            <!-- 折りたたみ可能な設定パネル -->
-            <details id="training-settings-details" open class="bg-white rounded-2xl shadow-sm border border-[#DCE3EE] overflow-hidden">
-                <summary class="px-4 py-3 font-bold text-sm text-[#111827] cursor-pointer select-none flex items-center justify-between bg-[#F4F6FA] hover:bg-[#EDF1F7] transition-colors">
-                    <span>⚙️ トレーニング設定（組数・休憩秒数・予告音）</span>
-                    <span class="text-xs text-[#5C6678] font-normal">タップで開閉</span>
-                </summary>
-                <div class="p-4 border-t border-[#DCE3EE] grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
-                    <!-- 組数設定 -->
-                    <div class="flex flex-col justify-between gap-2 md:pr-4 md:border-r md:border-[#DCE3EE]">
+        <main class="container mx-auto py-4 px-3 sm:px-4 max-w-5xl flex-grow flex flex-col gap-4 pb-8">
+            <!-- 1. サーキットタイマー（既存機能） -->
+            <section id="utility-panel-circuit" class="flex flex-col gap-4">
+                <!-- 次のスタート予告・直前スタート表示エリア -->
+                <div id="training-next-banner" class="rounded-2xl p-3 sm:p-3.5 shadow-sm border border-[#DCE3EE] bg-white text-[#4B5565]"></div>
+
+                <!-- 折りたたみ可能な設定パネル -->
+                <details id="training-settings-details" open class="bg-white rounded-2xl shadow-sm border border-[#DCE3EE] overflow-hidden">
+                    <summary class="px-4 py-3 font-bold text-sm text-[#111827] cursor-pointer select-none flex items-center justify-between bg-[#F4F6FA] hover:bg-[#EDF1F7] transition-colors">
+                        <span>⚙️ サーキットタイマー設定（組数・休憩秒数・予告音）</span>
+                        <span class="text-xs text-[#5C6678] font-normal">タップで開閉</span>
+                    </summary>
+                    <div class="p-4 border-t border-[#DCE3EE] grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
+                        <!-- 組数設定 -->
+                        <div class="flex flex-col justify-between gap-2 md:pr-4 md:border-r md:border-[#DCE3EE]">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-[#4B5565]">組数（A〜P組）</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button id="btn-training-group-minus" type="button" class="w-8 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-black text-[#111827] cursor-pointer transition-colors">-</button>
+                                    <span id="training-group-count-display" class="min-w-[3.2rem] text-center font-black text-base text-[#1E2B7A] ants-tabular">3組</span>
+                                    <button id="btn-training-group-plus" type="button" class="w-8 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-black text-[#111827] cursor-pointer transition-colors">+</button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="2">2組</button>
+                                <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="3">3組</button>
+                                <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="4">4組</button>
+                                <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="5">5組</button>
+                                <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="6">6組</button>
+                                <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="8">8組</button>
+                            </div>
+                        </div>
+
+                        <!-- 休憩時間設定 -->
+                        <div class="pt-3 md:pt-0 border-t md:border-t-0 border-[#DCE3EE] flex flex-col justify-between gap-2 md:pr-4 md:border-r md:border-[#DCE3EE]">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="input-training-rest-sec" class="text-xs font-bold text-[#4B5565]">休憩時間（秒）</label>
+                                <div class="flex items-center gap-1">
+                                    <button id="btn-training-rest-minus" type="button" class="px-2 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-bold text-xs text-[#111827] cursor-pointer transition-colors">-5</button>
+                                    <input id="input-training-rest-sec" type="number" min="5" max="600" step="1" value="30" class="w-16 h-8 text-center font-mono font-black text-sm border border-[#DCE3EE] rounded-lg bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none ants-tabular">
+                                    <button id="btn-training-rest-plus" type="button" class="px-2 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-bold text-xs text-[#111827] cursor-pointer transition-colors">+5</button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="15">15秒</button>
+                                <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="20">20秒</button>
+                                <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="30">30秒</button>
+                                <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="45">45秒</button>
+                                <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="60">60秒</button>
+                            </div>
+                        </div>
+
+                        <!-- 予告音・音声設定 -->
+                        <div class="pt-3 md:pt-0 border-t md:border-t-0 border-[#DCE3EE] flex flex-col gap-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
+                                    <input id="training-toggle-warning" type="checkbox" checked class="w-4 h-4 accent-[#1E2B7A] rounded cursor-pointer">
+                                    <span class="text-xs font-bold text-[#111827]">「あと◯秒」予告音</span>
+                                </label>
+                                <select id="select-training-warning-sec" class="border border-[#DCE3EE] rounded-lg px-2 py-1 text-xs font-bold bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none">
+                                    <option value="3">3秒前</option>
+                                    <option value="5" selected>5秒前</option>
+                                    <option value="10">10秒前</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
+                                    <input id="training-toggle-start-sound" type="checkbox" checked class="w-4 h-4 accent-[#1E2B7A] rounded cursor-pointer">
+                                    <span class="text-xs font-bold text-[#4B5565]">0秒スタート音</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer select-none">
+                                    <input id="training-toggle-voice" type="checkbox" checked class="w-4 h-4 accent-[#1E2B7A] rounded cursor-pointer">
+                                    <span class="text-xs font-bold text-[#4B5565]">組名読み上げ</span>
+                                </label>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-0.5">
+                                <span class="text-[10px] text-[#5C6678] leading-tight">※iPhoneは消音モード解除で音が鳴ります</span>
+                                <button id="btn-training-test-sound" type="button" class="px-2.5 py-1 rounded-lg bg-[#EEF1FA] hover:bg-[#E0E7FF] text-[#1E2B7A] border border-[#C7D2FE] font-bold text-xs shrink-0 transition-colors cursor-pointer">🔊 音テスト</button>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <!-- アクションバー -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-training-start-all" type="button" class="ants-btn-primary w-full sm:w-auto px-4 py-2.5 rounded-xl font-black text-sm shadow-sm cursor-pointer">
+                        ▶ 待機中の組を一斉スタート
+                    </button>
+                    <button id="btn-training-add-group" type="button" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#EDF1F7] border border-[#DCE3EE] text-[#111827] font-bold text-sm shadow-sm transition-colors cursor-pointer whitespace-nowrap">
+                        ＋ 組を追加
+                    </button>
+                    <button id="btn-training-reset-all" type="button" class="flex-1 sm:flex-none sm:ml-auto px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#FEF2F2] border border-[#FECACA] text-[#C41E24] font-bold text-sm shadow-sm transition-colors cursor-pointer whitespace-nowrap">
+                        ↺ 全リセット
+                    </button>
+                </div>
+
+                <!-- 組カードグリッド -->
+                <div id="training-groups-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+
+                <!-- 折りたたみ可能な記録ログ -->
+                <details id="training-log-details" class="bg-white rounded-2xl shadow-sm border border-[#DCE3EE] overflow-hidden">
+                    <summary class="px-4 py-3 font-bold text-sm text-[#111827] cursor-pointer select-none flex items-center justify-between bg-[#F4F6FA] hover:bg-[#EDF1F7] transition-colors">
+                        <span>📝 到着・スタート履歴</span>
+                        <span class="text-xs text-[#5C6678] font-normal">タップで開閉</span>
+                    </summary>
+                    <div class="p-3 border-t border-[#DCE3EE]">
+                        <div class="flex justify-end mb-2">
+                            <button id="btn-training-clear-log" type="button" class="text-xs text-[#5C6678] hover:text-[#C41E24] font-bold px-2 py-1 rounded cursor-pointer transition-colors">履歴をクリア</button>
+                        </div>
+                        <ul id="training-log-list" class="space-y-1.5 max-h-60 overflow-y-auto"></ul>
+                    </div>
+                </details>
+            </section>
+
+            <!-- 2. ホイッスル -->
+            <section id="utility-panel-whistle" class="hidden flex flex-col gap-4">
+                <!-- 長押し吹鳴エリア -->
+                <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-5 sm:p-6 flex flex-col items-center gap-4">
+                    <div class="text-center space-y-1">
+                        <h2 class="text-base sm:text-lg font-black text-[#1E2B7A]">ホイッスル吹鳴</h2>
+                        <p id="whistle-status-text" class="text-xs font-medium text-[#5C6678]">ボタンを押している間、音が鳴ります</p>
+                    </div>
+                    <div class="relative flex items-center justify-center my-1">
+                        <div id="whistle-active-indicator" class="absolute inset-0 rounded-full bg-[#00A58B]/30 opacity-0 pointer-events-none"></div>
+                        <button id="btn-whistle-hold" type="button" aria-pressed="false" class="relative z-10 w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-[#1E2B7A] hover:bg-[#16205E] text-white shadow-lg border-4 border-[#00A58B]/70 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-transform">
+                            <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 11.5C3 9.01 5.01 7 7.5 7H14l5.5-2.5c.8-.36 1.5.22 1.5 1.1v1.4c0 .55-.3 1.05-.78 1.32L17 10.2V12a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-.5Z"/>
+                                <path d="M7.5 11.5h.01"/>
+                                <path d="M13 7v2.5"/>
+                            </svg>
+                            <span class="text-sm font-black tracking-wide">長押しで吹く</span>
+                        </button>
+                    </div>
+                    <!-- 音量＆停止 -->
+                    <div class="w-full max-w-md flex items-center gap-3 pt-2 border-t border-[#DCE3EE]">
+                        <label for="input-whistle-volume" class="text-xs font-bold text-[#4B5565] shrink-0">音量</label>
+                        <input id="input-whistle-volume" type="range" min="20" max="100" step="5" value="85" class="flex-1 accent-[#1E2B7A] cursor-pointer">
+                        <span id="whistle-volume-label" class="text-xs font-black text-[#1E2B7A] w-10 text-right ants-tabular shrink-0">85%</span>
+                        <button id="btn-whistle-stop" type="button" disabled class="px-3 py-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#C41E24] text-xs font-bold opacity-40 cursor-not-allowed shrink-0 transition-colors">■ 停止</button>
+                    </div>
+                    <p class="text-[11px] text-[#5C6678] text-center">※iPhone / iPad は本体の消音モードを解除すると音が鳴ります</p>
+                </div>
+
+                <!-- 定型パターン -->
+                <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-black text-[#111827]">定型パターン</h3>
+                        <span class="text-[11px] text-[#5C6678]">タップで自動再生</span>
+                    </div>
+                    <div id="whistle-patterns-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                </div>
+
+                <!-- 音色選択 -->
+                <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-black text-[#111827]">音色の選択</h3>
+                        <span class="text-[11px] text-[#5C6678]">選択時に短く試聴できます</span>
+                    </div>
+                    <div id="whistle-tones-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                </div>
+            </section>
+
+            <!-- 3. BSOカウンター -->
+            <section id="utility-panel-bso" class="hidden flex flex-col gap-4">
+                <!-- 戻る / やり直す / リセット バー -->
+                <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-2.5 sm:p-3 flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button id="btn-bso-undo" type="button" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EEF1FA] hover:bg-[#E0E7FF] border border-[#C7D2FE] text-[#1E2B7A] text-xs sm:text-sm font-black opacity-40 cursor-not-allowed transition-colors whitespace-nowrap">
+                            <span>↩ 戻る</span>
+                            <span id="bso-undo-count" class="px-1.5 py-0.5 rounded-full bg-white text-[10px] font-bold ants-tabular border border-[#C7D2FE]">0件</span>
+                        </button>
+                        <button id="btn-bso-redo" type="button" disabled class="px-3 py-2 rounded-xl bg-white hover:bg-[#F4F6FA] border border-[#DCE3EE] text-[#4B5565] text-xs font-bold opacity-40 cursor-not-allowed transition-colors whitespace-nowrap">
+                            ↪ やり直す
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <span id="bso-undo-label" class="hidden sm:inline text-[11px] text-[#5C6678] truncate max-w-[200px]">履歴なし</span>
+                        <button id="btn-bso-reset-game" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-[#FEF2F2] border border-[#FECACA] text-[#C41E24] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap">
+                            ↺ 試合リセット
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 状態通知バー -->
+                <div id="bso-notice-bar" class="hidden rounded-xl bg-[#EEF1FA] border border-[#C7D2FE] text-[#1E2B7A] px-3.5 py-2 text-xs font-bold"></div>
+
+                <!-- スコアボード -->
+                <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 sm:p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="text-sm font-black text-[#111827]">スコアボード（表・裏）</h2>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-bso-edit-teams" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#F4F6FA] border border-[#DCE3EE] text-[#4B5565] text-xs font-bold cursor-pointer">✏️ チーム名</button>
+                            <button id="btn-bso-add-inning" type="button" class="px-2.5 py-1 rounded-lg bg-[#EEF1FA] hover:bg-[#E0E7FF] border border-[#C7D2FE] text-[#1E2B7A] text-xs font-bold cursor-pointer">＋ 延長回</button>
+                        </div>
+                    </div>
+                    <div id="bso-scoreboard-container" class="overflow-x-auto rounded-xl border border-[#DCE3EE]"></div>
+                    <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                        <div class="text-xs font-bold text-[#4B5565]">得点操作：<span id="bso-run-target-label" class="text-[#1E2B7A]">先攻（1回表）</span></div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-bso-run-minus" type="button" class="px-3.5 py-2 rounded-lg bg-white hover:bg-[#F4F6FA] border border-[#DCE3EE] text-[#111827] text-sm font-black cursor-pointer transition-colors">−1点</button>
+                            <button id="btn-bso-run-plus" type="button" class="ants-btn-primary px-4 py-2 rounded-lg text-sm font-black cursor-pointer shadow-sm">＋1点</button>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-[#5C6678]">※各回の数字をタップすると過去のイニング得点も直接修正できます</p>
+                </div>
+
+                <!-- BSOインジケーター & 操作パネル -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 sm:p-4 flex flex-col gap-3">
+                        <!-- スタジアム風BSO表示 -->
+                        <div class="rounded-xl bg-[#141D4F] text-white p-4 border border-[#1E2B7A] flex items-center justify-between gap-3">
+                            <div class="flex flex-col gap-2.5">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-5 text-base font-black text-[#6EE7B7]">B</span>
+                                    <div id="bso-dots-ball" class="flex items-center gap-2"></div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="w-5 text-base font-black text-[#FDE68A]">S</span>
+                                    <div id="bso-dots-strike" class="flex items-center gap-2"></div>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <span class="w-5 text-base font-black text-[#FCA5A5]">O</span>
+                                    <div id="bso-dots-out" class="flex items-center gap-2"></div>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 pl-3 border-l border-white/15">
+                                <span class="text-[11px] text-[#C7D2FE] block font-bold">現在</span>
+                                <span id="bso-inning-label" class="text-2xl sm:text-3xl font-black tracking-tight ants-tabular">1回表</span>
+                            </div>
+                        </div>
+
+                        <!-- タップボタン -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button id="btn-bso-ball" type="button" class="min-h-[54px] rounded-xl bg-[#0A7A66] hover:bg-[#086352] text-white font-black text-base shadow-sm cursor-pointer transition-colors">B ボール</button>
+                            <button id="btn-bso-strike" type="button" class="min-h-[54px] rounded-xl bg-[#B45309] hover:bg-[#92400E] text-white font-black text-base shadow-sm cursor-pointer transition-colors">S ストライク</button>
+                            <button id="btn-bso-foul" type="button" class="min-h-[48px] rounded-xl bg-[#EEF1FA] hover:bg-[#E0E7FF] border border-[#C7D2FE] text-[#1E2B7A] font-black text-sm cursor-pointer transition-colors">F ファウル</button>
+                            <button id="btn-bso-out" type="button" class="min-h-[48px] rounded-xl bg-[#C41E24] hover:bg-[#A6191E] text-white font-black text-sm shadow-sm cursor-pointer transition-colors">O アウト</button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-bso-clear-bs" type="button" class="flex-1 py-2 px-2 rounded-lg bg-white hover:bg-[#F4F6FA] border border-[#DCE3EE] text-[#4B5565] text-xs font-bold cursor-pointer transition-colors">打者クリア</button>
+                            <button id="btn-bso-prev-half" type="button" class="py-2 px-2.5 rounded-lg bg-white hover:bg-[#F4F6FA] border border-[#DCE3EE] text-[#4B5565] text-xs font-bold cursor-pointer transition-colors">◀ 前回</button>
+                            <button id="btn-bso-next-half" type="button" class="py-2 px-2.5 rounded-lg bg-white hover:bg-[#EEF1FA] border border-[#C7D2FE] text-[#1E2B7A] text-xs font-bold cursor-pointer transition-colors">チェンジ ▶</button>
+                        </div>
+                    </div>
+
+                    <!-- 球数カウンター・投手交代 -->
+                    <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 sm:p-4 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <h3 class="text-sm font-black text-[#111827]">球数カウンター</h3>
+                            <label class="flex items-center gap-1.5 text-xs font-bold text-[#4B5565] cursor-pointer select-none">
+                                <input id="chk-bso-auto-pitch" type="checkbox" checked class="w-4 h-4 accent-[#1E2B7A] rounded cursor-pointer">
+                                <span>BSO自動連動</span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button id="btn-bso-pitch-target-auto" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1E2B7A] text-white border border-[#1E2B7A] cursor-pointer whitespace-nowrap">表裏自動連動</button>
+                            <button id="btn-bso-pitch-target-bottom" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-[#4B5565] border border-[#DCE3EE] cursor-pointer whitespace-nowrap">後攻投手</button>
+                            <button id="btn-bso-pitch-target-top" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-[#4B5565] border border-[#DCE3EE] cursor-pointer whitespace-nowrap">先攻投手</button>
+                        </div>
+                        <div class="rounded-xl bg-[#F4F6FA] border border-[#DCE3EE] p-3.5 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span id="bso-pitcher-name" class="text-base font-black text-[#111827] truncate">投手1</span>
+                                    <button id="btn-bso-rename-pitcher" type="button" class="text-xs px-1.5 py-0.5 rounded bg-white border border-[#DCE3EE] text-[#4B5565] hover:text-[#1E2B7A] cursor-pointer" title="投手名変更">✏️</button>
+                                </div>
+                                <div id="bso-pitcher-side-badge" class="text-[11px] font-medium text-[#5C6678] mt-0.5">後攻（表の守備）</div>
+                                <span id="bso-pitch-warn-badge" class="hidden mt-1.5 inline-flex"></span>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span id="bso-pitch-count" class="text-4xl font-black text-[#1E2B7A] leading-none ants-tabular">0</span>
+                                <span class="text-xs font-bold text-[#5C6678] ml-0.5">球</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-bso-pitch-minus" type="button" class="py-2.5 rounded-xl bg-white hover:bg-[#F4F6FA] border border-[#DCE3EE] text-[#111827] text-sm font-black cursor-pointer transition-colors">−1球</button>
+                            <button id="btn-bso-pitch-plus" type="button" class="ants-btn-primary py-2.5 rounded-xl text-sm font-black cursor-pointer shadow-sm">＋1球</button>
+                        </div>
+                        <button id="btn-bso-change-pitcher" type="button" class="w-full py-2.5 px-3 rounded-xl bg-[#EEF1FA] hover:bg-[#E0E7FF] border border-[#C7D2FE] text-[#1E2B7A] text-xs sm:text-sm font-black cursor-pointer transition-colors">
+                            🔄 投手交代（球数をリセットして記録）
+                        </button>
+                        <div id="bso-pitcher-history-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. 記録会（遠投・50m走・ベーラン） -->
+            <section id="utility-panel-records" class="hidden flex flex-col gap-4">
+                <!-- 記録会・日付コントロール -->
+                <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 sm:p-4 flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="text-sm font-black text-[#111827]">記録会（遠投・50m走・ベーラン）</h2>
+                        <span id="records-sync-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border bg-[#F4F6FA] text-[#5C6678] border-[#DCE3EE]">端末保存のみ</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <select id="records-session-select" class="flex-1 min-w-[180px] border border-[#DCE3EE] rounded-lg px-2.5 py-2 text-sm bg-white font-bold text-[#111827] focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none"></select>
+                        <button id="btn-records-new-session" type="button" class="ants-btn-primary px-3 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap">＋ 新規記録会</button>
+                        <button id="btn-records-delete-session" type="button" class="px-2.5 py-2 rounded-lg bg-white hover:bg-[#FEF2F2] border border-[#FECACA] text-[#C41E24] text-xs font-bold cursor-pointer whitespace-nowrap">削除</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <label class="flex items-center gap-2 text-xs font-bold text-[#4B5565]">
+                            <span class="shrink-0 w-10">日付</span>
+                            <input id="records-session-date" type="date" class="flex-1 border border-[#DCE3EE] rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none ants-tabular">
+                        </label>
+                        <label class="flex items-center gap-2 text-xs font-bold text-[#4B5565]">
+                            <span class="shrink-0 w-10">名称</span>
+                            <input id="records-session-title" type="text" placeholder="例: 夏合宿記録会" class="flex-1 border border-[#DCE3EE] rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 記録会サブタブ -->
+                <div class="bg-[#EDF1F7] p-1 rounded-xl border border-[#DCE3EE] flex items-center gap-1">
+                    <button id="tab-records-input" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-[#1E2B7A] text-white shadow-sm cursor-pointer whitespace-nowrap">記録入力</button>
+                    <button id="tab-records-ranking" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-[#4B5565] cursor-pointer whitespace-nowrap">ランキング</button>
+                    <button id="tab-records-athletes" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-[#4B5565] cursor-pointer whitespace-nowrap">選手登録</button>
+                </div>
+
+                <!-- サブパネル1: 記録入力 -->
+                <div id="records-subpanel-input" class="flex flex-col gap-3">
+                    <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap gap-1.5" id="records-input-events"></div>
+                        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[#DCE3EE]" id="records-input-grades"></div>
+                    </div>
+
+                    <!-- 簡易ストップウォッチ（50m走・ベーラン用） -->
+                    <details id="records-stopwatch-wrap" class="hidden bg-white rounded-2xl border border-[#DCE3EE] shadow-sm overflow-hidden">
+                        <summary class="px-4 py-2.5 text-xs sm:text-sm font-bold text-[#1E2B7A] bg-[#EEF1FA] cursor-pointer select-none flex items-center justify-between">
+                            <span>⏱ 簡易計測ストップウォッチ</span>
+                            <span class="text-[11px] font-normal text-[#5C6678]">タップで開閉</span>
+                        </summary>
+                        <div class="p-3.5 border-t border-[#DCE3EE] flex flex-col gap-3">
+                            <div class="flex items-center justify-between gap-3 flex-wrap">
+                                <div class="font-mono text-3xl font-black text-[#1E2B7A] ants-tabular"><span id="records-sw-display">0.00</span><span class="text-sm font-bold text-[#5C6678] ml-1">秒</span></div>
+                                <div class="flex items-center gap-2">
+                                    <button id="btn-records-sw-toggle" type="button" class="ants-btn-primary font-bold px-4 py-2 rounded-lg text-xs sm:text-sm cursor-pointer whitespace-nowrap">▶ スタート</button>
+                                    <button id="btn-records-sw-reset" type="button" class="bg-white hover:bg-[#F4F6FA] border border-[#DCE3EE] text-[#4B5565] font-bold px-3 py-2 rounded-lg text-xs sm:text-sm cursor-pointer whitespace-nowrap">リセット</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <select id="records-sw-athlete" class="flex-1 min-w-[160px] border border-[#DCE3EE] rounded-lg px-2.5 py-2 text-sm bg-white"></select>
+                                <button id="btn-records-sw-save" type="button" disabled class="bg-[#0A7A66] hover:bg-[#086352] text-white font-bold px-3.5 py-2 rounded-lg text-xs sm:text-sm opacity-40 cursor-not-allowed whitespace-nowrap">このタイムを登録</button>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div id="records-input-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- サブパネル2: ランキング -->
+                <div id="records-subpanel-ranking" class="hidden flex flex-col gap-3">
+                    <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap gap-1.5" id="records-ranking-events"></div>
+                        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-[#DCE3EE]" id="records-ranking-grades"></div>
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#DCE3EE] flex-wrap">
+                            <div class="flex items-center gap-1 bg-[#F4F6FA] p-0.5 rounded-lg border border-[#DCE3EE]">
+                                <button id="records-ranking-scope-session" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-[#1E2B7A] text-white cursor-pointer">今回の記録会</button>
+                                <button id="records-ranking-scope-all" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-[#4B5565] cursor-pointer">全記録会ベスト</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button id="btn-records-copy-ranking" type="button" class="px-3 py-1.5 rounded-lg bg-[#EEF1FA] hover:bg-[#E0E7FF] border border-[#C7D2FE] text-[#1E2B7A] text-xs font-bold cursor-pointer whitespace-nowrap">📋 コピー</button>
+                                <button id="btn-records-export-csv" type="button" class="px-3 py-1.5 rounded-lg bg-[#0A7A66] hover:bg-[#086352] text-white text-xs font-bold cursor-pointer whitespace-nowrap">📥 CSV出力</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="records-ranking-container"></div>
+                </div>
+
+                <!-- サブパネル3: 選手登録 -->
+                <div id="records-subpanel-athletes" class="hidden flex flex-col gap-3">
+                    <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 sm:p-4 space-y-3">
+                        <h3 class="text-sm font-black text-[#111827]">選手を1名ずつ登録</h3>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <input id="input-record-athlete-name" type="text" placeholder="選手名（例: 山田 太郎）" class="flex-1 min-w-[160px] border border-[#DCE3EE] rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none">
+                            <select id="select-record-athlete-grade" class="border border-[#DCE3EE] rounded-lg px-2.5 py-2 text-sm bg-white font-bold"></select>
+                            <button id="btn-record-add-athlete" type="button" class="ants-btn-primary px-4 py-2 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap">＋ 登録</button>
+                        </div>
+                    </div>
+
+                    <details class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm overflow-hidden">
+                        <summary class="px-4 py-3 text-xs sm:text-sm font-bold text-[#111827] bg-[#F4F6FA] cursor-pointer select-none flex items-center justify-between">
+                            <span>📋 まとめて登録 / チーム選手から取込</span>
+                            <span class="text-[11px] font-normal text-[#5C6678]">タップで開閉</span>
+                        </summary>
+                        <div class="p-3.5 border-t border-[#DCE3EE] space-y-2.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <label for="records-bulk-default-grade" class="text-xs font-bold text-[#4B5565]">既定学年</label>
+                                <select id="records-bulk-default-grade" class="border border-[#DCE3EE] rounded-lg px-2.5 py-1.5 text-xs bg-white font-bold"></select>
+                                <button id="btn-record-import-sim-players" type="button" class="ml-auto px-3 py-1.5 rounded-lg bg-[#EEF1FA] hover:bg-[#E0E7FF] border border-[#C7D2FE] text-[#1E2B7A] text-xs font-bold cursor-pointer whitespace-nowrap">ポジション設定から取込</button>
+                            </div>
+                            <textarea id="input-record-bulk-text" rows="4" placeholder="1行に1名ずつ入力（例:&#10;山田 太郎, 6年&#10;佐藤 花子 5年&#10;鈴木 一郎）" class="w-full border border-[#DCE3EE] rounded-lg p-2.5 text-xs bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none"></textarea>
+                            <div class="flex justify-end">
+                                <button id="btn-record-bulk-add" type="button" class="bg-[#0A7A66] hover:bg-[#086352] text-white font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">一括登録する</button>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="bg-white rounded-2xl border border-[#DCE3EE] shadow-sm p-3.5 sm:p-4 space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-[#4B5565]">組数（A〜P組）</span>
-                            <div class="flex items-center gap-1.5">
-                                <button id="btn-training-group-minus" type="button" class="w-8 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-black text-[#111827] cursor-pointer transition-colors">-</button>
-                                <span id="training-group-count-display" class="min-w-[3.2rem] text-center font-black text-base text-[#1E2B7A] ants-tabular">3組</span>
-                                <button id="btn-training-group-plus" type="button" class="w-8 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-black text-[#111827] cursor-pointer transition-colors">+</button>
-                            </div>
+                            <h3 class="text-sm font-black text-[#111827]">登録済み選手</h3>
+                            <span id="records-athlete-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#EEF1FA] text-[#1E2B7A] ants-tabular">0名</span>
                         </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="2">2組</button>
-                            <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="3">3組</button>
-                            <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="4">4組</button>
-                            <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="5">5組</button>
-                            <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="6">6組</button>
-                            <button type="button" class="training-group-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-count="8">8組</button>
-                        </div>
-                    </div>
-
-                    <!-- 休憩時間設定 -->
-                    <div class="pt-3 md:pt-0 border-t md:border-t-0 border-[#DCE3EE] flex flex-col justify-between gap-2 md:pr-4 md:border-r md:border-[#DCE3EE]">
-                        <div class="flex items-center justify-between gap-2">
-                            <label for="input-training-rest-sec" class="text-xs font-bold text-[#4B5565]">休憩時間（秒）</label>
-                            <div class="flex items-center gap-1">
-                                <button id="btn-training-rest-minus" type="button" class="px-2 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-bold text-xs text-[#111827] cursor-pointer transition-colors">-5</button>
-                                <input id="input-training-rest-sec" type="number" min="5" max="600" step="1" value="30" class="w-16 h-8 text-center font-mono font-black text-sm border border-[#DCE3EE] rounded-lg bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none ants-tabular">
-                                <button id="btn-training-rest-plus" type="button" class="px-2 h-8 rounded-lg bg-white border border-[#DCE3EE] hover:bg-[#EDF1F7] font-bold text-xs text-[#111827] cursor-pointer transition-colors">+5</button>
-                            </div>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="15">15秒</button>
-                            <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="20">20秒</button>
-                            <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="30">30秒</button>
-                            <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="45">45秒</button>
-                            <button type="button" class="training-rest-preset px-2.5 py-1 rounded-lg text-xs font-bold bg-[#EDF1F7] text-[#4B5565]" data-sec="60">60秒</button>
-                        </div>
-                    </div>
-
-                    <!-- 予告音・音声設定 -->
-                    <div class="pt-3 md:pt-0 border-t md:border-t-0 border-[#DCE3EE] flex flex-col gap-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <label class="flex items-center gap-2 cursor-pointer select-none">
-                                <input id="training-toggle-warning" type="checkbox" checked class="w-4 h-4 accent-[#1E2B7A] rounded cursor-pointer">
-                                <span class="text-xs font-bold text-[#111827]">「あと◯秒」予告音</span>
-                            </label>
-                            <select id="select-training-warning-sec" class="border border-[#DCE3EE] rounded-lg px-2 py-1 text-xs font-bold bg-white focus:ring-2 focus:ring-[#21349E]/20 focus:border-[#21349E] outline-none">
-                                <option value="3">3秒前</option>
-                                <option value="5" selected>5秒前</option>
-                                <option value="10">10秒前</option>
-                            </select>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <label class="flex items-center gap-2 cursor-pointer select-none">
-                                <input id="training-toggle-start-sound" type="checkbox" checked class="w-4 h-4 accent-[#1E2B7A] rounded cursor-pointer">
-                                <span class="text-xs font-bold text-[#4B5565]">0秒スタート音</span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer select-none">
-                                <input id="training-toggle-voice" type="checkbox" checked class="w-4 h-4 accent-[#1E2B7A] rounded cursor-pointer">
-                                <span class="text-xs font-bold text-[#4B5565]">組名読み上げ</span>
-                            </label>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 pt-0.5">
-                            <span class="text-[10px] text-[#5C6678] leading-tight">※iPhoneは消音モード解除で音が鳴ります</span>
-                            <button id="btn-training-test-sound" type="button" class="px-2.5 py-1 rounded-lg bg-[#EEF1FA] hover:bg-[#E0E7FF] text-[#1E2B7A] border border-[#C7D2FE] font-bold text-xs shrink-0 transition-colors cursor-pointer">🔊 音テスト</button>
-                        </div>
+                        <div id="records-athletes-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                     </div>
                 </div>
-            </details>
-
-            <!-- アクションバー -->
-            <div class="flex flex-wrap items-center gap-2">
-                <button id="btn-training-start-all" type="button" class="ants-btn-primary w-full sm:w-auto px-4 py-2.5 rounded-xl font-black text-sm shadow-sm cursor-pointer">
-                    ▶ 待機中の組を一斉スタート
-                </button>
-                <button id="btn-training-add-group" type="button" class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#EDF1F7] border border-[#DCE3EE] text-[#111827] font-bold text-sm shadow-sm transition-colors cursor-pointer whitespace-nowrap">
-                    ＋ 組を追加
-                </button>
-                <button id="btn-training-reset-all" type="button" class="flex-1 sm:flex-none sm:ml-auto px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#FEF2F2] border border-[#FECACA] text-[#C41E24] font-bold text-sm shadow-sm transition-colors cursor-pointer whitespace-nowrap">
-                    ↺ 全リセット
-                </button>
-            </div>
-
-            <!-- 組カードグリッド -->
-            <div id="training-groups-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
-
-            <!-- 折りたたみ可能な記録ログ -->
-            <details id="training-log-details" class="bg-white rounded-2xl shadow-sm border border-[#DCE3EE] overflow-hidden">
-                <summary class="px-4 py-3 font-bold text-sm text-[#111827] cursor-pointer select-none flex items-center justify-between bg-[#F4F6FA] hover:bg-[#EDF1F7] transition-colors">
-                    <span>📝 到着・スタート履歴</span>
-                    <span class="text-xs text-[#5C6678] font-normal">タップで開閉</span>
-                </summary>
-                <div class="p-3 border-t border-[#DCE3EE]">
-                    <div class="flex justify-end mb-2">
-                        <button id="btn-training-clear-log" type="button" class="text-xs text-[#5C6678] hover:text-[#C41E24] font-bold px-2 py-1 rounded cursor-pointer transition-colors">履歴をクリア</button>
-                    </div>
-                    <ul id="training-log-list" class="space-y-1.5 max-h-60 overflow-y-auto"></ul>
-                </div>
-            </details>
+            </section>
         </main>
     </div>
 
